@@ -1,0 +1,17 @@
+.env
+/vendor/
+node_modules/
+/wp-content/themes/harbor-elementor/dist/
+/infra/cloudflare/.terraform/
+/infra/cloudflare/*.tfstate*
+/infra/cloudflare/terraform.tfvars
+.phpunit.result.cache
+/backups/
+*.log
+.DS_Store
+
+# Composer-managed third-party plugins/themes (only our own code is versioned)
+/wp-content/plugins/*
+!/wp-content/plugins/harbor-store-core/
+/wp-content/themes/*
+!/wp-content/themes/harbor-elementor/
