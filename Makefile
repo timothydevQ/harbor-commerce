@@ -25,3 +25,31 @@ test:
 
 lint:
 	composer lint
+
+phpcs:
+	vendor/bin/phpcs
+
+assets:
+	cd wp-content/themes/harbor-elementor && npm ci && npm run build
+
+assets-watch:
+	cd wp-content/themes/harbor-elementor && npm run watch
+
+audit:         ## Plugin updates + Harbor security/perf audit
+	composer audit:plugins || true
+	$(DC) run --rm cli wp harbor audit
+
+backup:
+	./infra/godaddy/backup.sh
+
+deploy-staging:
+	./infra/godaddy/deploy.sh staging
+
+deploy-prod:
+	./infra/godaddy/deploy.sh production
+
+cf-plan:
+	cd infra/cloudflare && terraform init -upgrade && terraform plan
+
+cf-apply:
+	cd infra/cloudflare && terraform apply
