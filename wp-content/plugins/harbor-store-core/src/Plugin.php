@@ -69,3 +69,39 @@ final class Plugin {
 		// Shipping.
 		add_filter(
 			'woocommerce_shipping_methods',
+			static function ( array $methods ): array {
+				$methods['harbor_carrier_rate'] = CarrierRateMethod::class;
+				return $methods;
+			}
+		);
+		( new ShippingRules() )->register();
+		( new Tracking() )->register();
+
+		// Checkout + conversion.
+		( new CheckoutOptimizer() )->register();
+		( new OrderBump( $settings ) )->register();
+		( new FreeShippingBar( $settings ) )->register();
+		( new ProductSignals() )->register();
+		( new FunnelTracker( $settings ) )->register();
+
+		// Edge cache.
+		( new CloudflareCache() )->register();
+	}
+
+	public static function missing_woocommerce_notice(): void {
+		echo '<div class="notice notice-error"><p>' .
+			esc_html__( 'Harbor Store Core needs WooCommerce to be active. Commerce features are paused.', 'harbor-store-core' ) .
+			'</p></div>';
+	}
+
+	public static function activate(): void {
+		add_option( Settings::OPTION, Settings::defaults() );
+		flush_rewrite_rules();
+	}
+
+	public static function deactivate(): void {
+		if ( function_exists( 'as_unschedule_all_actions' ) ) {
+			as_unschedule_all_actions( CloudflareCache::HOOK );
+		}
+	}
+}
