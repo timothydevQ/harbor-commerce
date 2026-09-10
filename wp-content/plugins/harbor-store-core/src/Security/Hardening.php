@@ -78,3 +78,43 @@ final class Hardening {
 		unset( $endpoints['/wp/v2/users'], $endpoints['/wp/v2/users/(?P<id>[\d]+)'] );
 		return $endpoints;
 	}
+
+	/**
+	 * @param \WP_User|\WP_Error|null $user
+	 */
+	public function guard_authenticate( $user, string $username = '', string $password = '' ) {
+		if ( '' === $username ) {
+			return $user;
+		}
+		if ( $this->throttle->is_locked( self::client_ip(), $username ) ) {
+			return new \WP_Error(
+				'harbor_locked',
+				esc_html__( 'Too many failed attempts. Please wait a few minutes and try again, or reset your password.', 'harbor-store-core' )
+			);
+		}
+		return $user;
+	}
+
+	public function on_login_failed( string $username ): void {
+		$this->throttle->record_failure( self::client_ip(), $username );
+	}
+
+	public function on_login_success( string $username ): void {
+		$this->throttle->clear( self::client_ip(), $username );
+	}
+
+	/**
+	 * Real client IP. Behind Cloudflare, CF-Connecting-IP is trustworthy only when the request
+	 * actually came from Cloudflare — enforce that at the origin (see infra/cloudflare/README).
+	 */
+	public static function client_ip(): string {
+		$candidates = array( 'HTTP_CF_CONNECTING_IP', 'REMOTE_ADDR' );
+		foreach ( $candidates as $header ) {
+			$ip = isset( $_SERVER[ $header ] ) ? trim( sanitize_text_field( wp_unslash( $_SERVER[ $header ] ) ) ) : '';
+			if ( '' !== $ip && filter_var( $ip, FILTER_VALIDATE_IP ) ) {
+				return $ip;
+			}
+		}
+		return '0.0.0.0';
+	}
+}
