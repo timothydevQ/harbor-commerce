@@ -38,3 +38,43 @@ final class Hardening {
 		// Login: generic errors + throttling (works for wp-login.php and WooCommerce My Account login).
 		add_filter( 'login_errors', static fn() => esc_html__( 'Incorrect username or password.', 'harbor-store-core' ) );
 		add_filter( 'authenticate', array( $this, 'guard_authenticate' ), 30, 3 );
+		add_action( 'wp_login_failed', array( $this, 'on_login_failed' ) );
+		add_action( 'wp_login', array( $this, 'on_login_success' ), 10, 1 );
+
+		// Only administrators may create application passwords.
+		add_filter( 'wp_is_application_passwords_available_for_user', static fn( $ok, $user ) => $ok && user_can( $user, 'manage_options' ), 10, 2 );
+	}
+
+	public function send_security_headers(): void {
+		if ( headers_sent() ) {
+			return;
+		}
+		$sensitive = function_exists( 'is_cart' ) && ( is_cart() || is_checkout() || is_account_page() );
+		$builder   = new SecurityHeaders( $this->settings->bool( 'csp_report_only' ) );
+		foreach ( $builder->headers( is_ssl(), is_admin(), $sensitive ) as $name => $value ) {
+			header( "{$name}: {$value}" );
+		}
+	}
+
+	/** @param array<string,string> $headers */
+	public function strip_pingback_header( array $headers ): array {
+		unset( $headers['X-Pingback'] );
+		return $headers;
+	}
+
+	public function block_author_scans(): void {
+		if ( is_admin() || ! isset( $_GET['author'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			return;
+		}
+		wp_safe_redirect( home_url( '/' ), 301 );
+		exit;
+	}
+
+	/** @param array<string,mixed> $endpoints */
+	public function restrict_user_endpoints( array $endpoints ): array {
+		if ( current_user_can( 'list_users' ) ) {
+			return $endpoints;
+		}
+		unset( $endpoints['/wp/v2/users'], $endpoints['/wp/v2/users/(?P<id>[\d]+)'] );
+		return $endpoints;
+	}
