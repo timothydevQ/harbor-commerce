@@ -1,0 +1,40 @@
+<?php
+
+namespace Harbor\Tests\Unit;
+
+use Harbor\StoreCore\Payments\Money;
+use Harbor\Tests\Support\MemoryStore;
+use Harbor\StoreCore\Security\LoginThrottle;
+use Harbor\StoreCore\Security\SecurityHeaders;
+use PHPUnit\Framework\TestCase;
+
+final class SecurityTest extends TestCase {
+
+	public function test_login_locks_after_max_attempts(): void {
+		$t = new LoginThrottle( new MemoryStore(), 3, 900 );
+		$this->assertSame( 2, $t->record_failure( '1.2.3.4', 'alice' ) );
+		$this->assertSame( 1, $t->record_failure( '1.2.3.4', 'alice' ) );
+		$this->assertFalse( $t->is_locked( '1.2.3.4', 'alice' ) );
+		$this->assertSame( 0, $t->record_failure( '1.2.3.4', 'alice' ) );
+		$this->assertTrue( $t->is_locked( '1.2.3.4', 'alice' ) );
+	}
+
+	public function test_lock_is_per_ip_and_username(): void {
+		$t = new LoginThrottle( new MemoryStore(), 1, 900 );
+		$t->record_failure( '1.2.3.4', 'alice' );
+		$this->assertTrue( $t->is_locked( '1.2.3.4', 'ALICE ' ) ); // normalised
+		$this->assertFalse( $t->is_locked( '5.6.7.8', 'alice' ) );
+		$this->assertFalse( $t->is_locked( '1.2.3.4', 'bob' ) );
+	}
+
+	public function test_success_clears_counter(): void {
+		$store = new MemoryStore();
+		$t     = new LoginThrottle( $store, 2, 900 );
+		$t->record_failure( '1.2.3.4', 'alice' );
+		$t->clear( '1.2.3.4', 'alice' );
+		$this->assertSame( array(), $store->data );
+	}
+
+	public function test_store_keys_do_not_leak_ip_or_username(): void {
+		$store = new MemoryStore();
+		( new LoginThrottle( $store ) )->record_failure( '10.0.0.1', 'alice' );
