@@ -86,3 +86,47 @@ final class Optimizer {
 			$srcset ? ' imagesrcset="' . esc_attr( $srcset ) . '"' : ''
 		);
 	}
+
+	/**
+	 * @param array<string,string> $attr
+	 * @param \WP_Post             $attachment
+	 * @return array<string,string>
+	 */
+	public function prioritise_main_image( array $attr, $attachment ): array {
+		if ( function_exists( 'is_product' ) && is_product() ) {
+			$product = wc_get_product( get_queried_object_id() );
+			if ( $product && (int) $product->get_image_id() === (int) $attachment->ID ) {
+				$attr['fetchpriority'] = 'high';
+				$attr['loading']       = 'eager';
+				$attr['decoding']      = 'async';
+			}
+		}
+		return $attr;
+	}
+
+	/** @param array<string,mixed> $settings */
+	public function slow_heartbeat( array $settings ): array {
+		$settings['interval'] = 60;
+		return $settings;
+	}
+
+	public function clean_head(): void {
+		remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
+		remove_action( 'wp_print_styles', 'print_emoji_styles' );
+		remove_action( 'wp_head', 'rsd_link' );
+		remove_action( 'wp_head', 'wlwmanifest_link' );
+		remove_action( 'wp_head', 'wp_shortlink_wp_head' );
+	}
+
+	/**
+	 * @param list<string|array<string,string>> $urls
+	 * @return list<string|array<string,string>>
+	 */
+	public function resource_hints( array $urls, string $relation ): array {
+		if ( 'preconnect' === $relation && function_exists( 'is_checkout' ) && is_checkout() ) {
+			$urls[] = array( 'href' => 'https://js.stripe.com', 'crossorigin' => 'anonymous' );
+			$urls[] = array( 'href' => 'https://api.stripe.com', 'crossorigin' => 'anonymous' );
+		}
+		return $urls;
+	}
+}
