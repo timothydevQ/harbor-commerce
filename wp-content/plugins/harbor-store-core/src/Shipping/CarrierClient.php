@@ -31,3 +31,36 @@ final class CarrierClient {
 	/**
 	 * @param array<string,string>                                                   $destination country,state,postcode,city
 	 * @param list<array{weight:float,length:float,width:float,height:float,qty:int}> $items
+	 * @return array<string,array{cost:float,transit_days:int,carrier:string}>|null Null when unavailable.
+	 */
+	public function rates( array $destination, array $items ): ?array {
+		if ( ! $this->is_configured() || get_transient( self::BREAKER_KEY ) ) {
+			return null;
+		}
+
+		$cache_key = 'harbor_rates_' . md5( wp_json_encode( array( $destination, $items ) ) );
+		$cached    = get_transient( $cache_key );
+		if ( is_array( $cached ) ) {
+			return $cached;
+		}
+
+		$response = wp_remote_post(
+			$this->api_url,
+			array(
+				'timeout' => $this->timeout,
+				'headers' => array(
+					'Authorization' => 'Bearer ' . $this->api_key,
+					'Content-Type'  => 'application/json',
+				),
+				'body'    => wp_json_encode(
+					array(
+						'origin'      => array(
+							'country'  => WC()->countries->get_base_country(),
+							'state'    => WC()->countries->get_base_state(),
+							'postcode' => WC()->countries->get_base_postcode(),
+						),
+						'destination' => $destination,
+						'parcels'     => $items,
+						'units'       => array( 'weight' => 'lb', 'dimension' => 'in' ),
+					)
+				),
