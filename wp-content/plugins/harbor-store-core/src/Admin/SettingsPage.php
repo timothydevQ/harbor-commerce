@@ -64,3 +64,37 @@ final class SettingsPage {
 			$clean[ $key ] = match ( $field['type'] ) {
 				'checkbox' => ! empty( $raw ),
 				'number'   => max( 0, (float) $raw ),
+				default    => sanitize_text_field( (string) $raw ),
+			};
+		}
+		$clean['order_bump_discount_pct'] = min( 90, $clean['order_bump_discount_pct'] );
+		$clean['login_max_attempts']      = max( 1, (int) $clean['login_max_attempts'] );
+		return $clean;
+	}
+
+	public function render(): void {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			return;
+		}
+		$values = $this->settings->all();
+		echo '<div class="wrap"><h1>Harbor Store</h1><form method="post" action="options.php">';
+		settings_fields( self::SLUG );
+		echo '<table class="form-table" role="presentation">';
+		foreach ( self::FIELDS as $key => $field ) {
+			$name = Settings::OPTION . '[' . $key . ']';
+			echo '<tr><th scope="row"><label for="' . esc_attr( $key ) . '">' . esc_html( $field['label'] ) . '</label></th><td>';
+			if ( 'checkbox' === $field['type'] ) {
+				printf( '<input type="checkbox" id="%1$s" name="%2$s" value="1" %3$s>', esc_attr( $key ), esc_attr( $name ), checked( ! empty( $values[ $key ] ), true, false ) );
+			} else {
+				printf( '<input type="%1$s" id="%2$s" name="%3$s" value="%4$s" class="regular-text" %5$s>', esc_attr( $field['type'] ), esc_attr( $key ), esc_attr( $name ), esc_attr( (string) $values[ $key ] ), 'number' === $field['type'] ? 'step="any" min="0"' : '' );
+			}
+			if ( ! empty( $field['help'] ) ) {
+				echo '<p class="description">' . esc_html( $field['help'] ) . '</p>';
+			}
+			echo '</td></tr>';
+		}
+		echo '</table>';
+		submit_button();
+		echo '</form></div>';
+	}
+}
