@@ -28,3 +28,34 @@ final class WebhookSignature {
 
 	public function verify( string $payload, string $header, ?int $now = null ): bool {
 		$now       = $now ?? time();
+		$timestamp = null;
+		$sigs      = array();
+
+		foreach ( explode( ',', $header ) as $part ) {
+			$kv = explode( '=', trim( $part ), 2 );
+			if ( 2 !== count( $kv ) ) {
+				continue;
+			}
+			if ( 't' === $kv[0] && ctype_digit( $kv[1] ) ) {
+				$timestamp = (int) $kv[1];
+			} elseif ( 'v1' === $kv[0] ) {
+				$sigs[] = $kv[1];
+			}
+		}
+
+		if ( null === $timestamp || array() === $sigs ) {
+			return false;
+		}
+		if ( abs( $now - $timestamp ) > $this->tolerance_seconds ) {
+			return false;
+		}
+
+		$expected = hash_hmac( 'sha256', $timestamp . '.' . $payload, $this->secret );
+		foreach ( $sigs as $sig ) {
+			if ( hash_equals( $expected, $sig ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+}
