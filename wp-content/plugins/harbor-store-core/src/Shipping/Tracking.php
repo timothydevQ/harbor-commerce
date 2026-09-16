@@ -70,3 +70,39 @@ final class Tracking {
 			return;
 		}
 		$order = wc_get_order( $order_id );
+		$prev  = (array) $order->get_meta( self::META );
+		$order->update_meta_data( self::META, array( 'carrier' => $carrier, 'number' => $number ) );
+		if ( $number && ( $prev['number'] ?? '' ) !== $number ) {
+			$order->add_order_note( sprintf( 'Tracking added: %s %s', strtoupper( $carrier ), $number ), true );
+		}
+		$order->save();
+	}
+
+	public static function url( \WC_Order $order ): ?string {
+		$data = (array) $order->get_meta( self::META );
+		if ( empty( $data['number'] ) || ! isset( self::CARRIERS[ $data['carrier'] ?? '' ] ) ) {
+			return null;
+		}
+		return sprintf( self::CARRIERS[ $data['carrier'] ], rawurlencode( $data['number'] ) );
+	}
+
+	/** @param \WC_Order $order */
+	public function email_block( $order, bool $sent_to_admin, bool $plain_text, $email = null ): void {
+		$url = $order instanceof \WC_Order ? self::url( $order ) : null;
+		if ( ! $url || $sent_to_admin ) {
+			return;
+		}
+		if ( $plain_text ) {
+			echo esc_html__( 'Track your package:', 'harbor-store-core' ) . ' ' . esc_url_raw( $url ) . "\n\n";
+			return;
+		}
+		printf( '<p style="margin:0 0 16px"><a href="%s" style="font-weight:bold">%s →</a></p>', esc_url( $url ), esc_html__( 'Track your package', 'harbor-store-core' ) );
+	}
+
+	public function account_block( \WC_Order $order ): void {
+		$url = self::url( $order );
+		if ( $url ) {
+			printf( '<p class="harbor-tracking"><a class="button" href="%s" target="_blank" rel="noopener">%s</a></p>', esc_url( $url ), esc_html__( 'Track package', 'harbor-store-core' ) );
+		}
+	}
+}
