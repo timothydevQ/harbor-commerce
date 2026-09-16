@@ -34,3 +34,39 @@ final class Tracking {
 		$screen = class_exists( \Automattic\WooCommerce\Internal\DataStores\Orders\CustomOrdersTableController::class )
 			&& wc_get_container()->get( \Automattic\WooCommerce\Internal\DataStores\Orders\CustomOrdersTableController::class )->custom_orders_table_usage_is_enabled()
 			? wc_get_page_screen_id( 'shop-order' )
+			: 'shop_order';
+
+		add_meta_box( 'harbor-tracking', __( 'Shipment tracking', 'harbor-store-core' ), array( $this, 'render_meta_box' ), $screen, 'side', 'high' );
+	}
+
+	/** @param \WP_Post|\WC_Order $post_or_order */
+	public function render_meta_box( $post_or_order ): void {
+		$order = $post_or_order instanceof \WC_Order ? $post_or_order : wc_get_order( $post_or_order->ID );
+		$data  = (array) $order->get_meta( self::META );
+		wp_nonce_field( 'harbor_tracking', 'harbor_tracking_nonce' );
+		echo '<p><label>' . esc_html__( 'Carrier', 'harbor-store-core' ) . '<br><select name="harbor_carrier" style="width:100%">';
+		foreach ( array_keys( self::CARRIERS ) as $carrier ) {
+			printf( '<option value="%1$s" %2$s>%3$s</option>', esc_attr( $carrier ), selected( $data['carrier'] ?? '', $carrier, false ), esc_html( strtoupper( $carrier ) ) );
+		}
+		echo '</select></label></p>';
+		printf(
+			'<p><label>%s<br><input type="text" name="harbor_tracking_number" value="%s" style="width:100%%" autocomplete="off"></label></p>',
+			esc_html__( 'Tracking number', 'harbor-store-core' ),
+			esc_attr( $data['number'] ?? '' )
+		);
+		echo '<p class="description">' . esc_html__( 'Saved tracking is added to the Completed order email.', 'harbor-store-core' ) . '</p>';
+	}
+
+	public function save( int $order_id ): void {
+		if ( ! isset( $_POST['harbor_tracking_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['harbor_tracking_nonce'] ) ), 'harbor_tracking' ) ) {
+			return;
+		}
+		if ( ! current_user_can( 'edit_shop_orders' ) ) {
+			return;
+		}
+		$carrier = sanitize_key( wp_unslash( $_POST['harbor_carrier'] ?? '' ) );
+		$number  = preg_replace( '/[^A-Za-z0-9]/', '', (string) wp_unslash( $_POST['harbor_tracking_number'] ?? '' ) );
+		if ( ! isset( self::CARRIERS[ $carrier ] ) ) {
+			return;
+		}
+		$order = wc_get_order( $order_id );
