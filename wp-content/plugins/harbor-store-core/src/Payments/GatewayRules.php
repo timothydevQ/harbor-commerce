@@ -26,3 +26,32 @@ final class GatewayRules {
 	 * @param array<string,\WC_Payment_Gateway> $gateways
 	 * @return array<string,\WC_Payment_Gateway>
 	 */
+	public function filter( array $gateways ): array {
+		if ( is_admin() || ! WC()->cart ) {
+			return $gateways;
+		}
+
+		$total = (float) WC()->cart->get_total( 'edit' );
+
+		// Cash on delivery: high-value orders carry too much fraud/refusal risk.
+		if ( isset( $gateways['cod'] ) && $total > $this->settings->float( 'cod_max_order_total' ) ) {
+			unset( $gateways['cod'] );
+		}
+
+		// Bank transfer only for orders large enough to justify the slower flow.
+		if ( isset( $gateways['bacs'] ) && $total < 500 ) {
+			unset( $gateways['bacs'] );
+		}
+
+		uksort(
+			$gateways,
+			static function ( string $a, string $b ): int {
+				$ia = array_search( $a, self::ORDER, true );
+				$ib = array_search( $b, self::ORDER, true );
+				return ( false === $ia ? 99 : $ia ) <=> ( false === $ib ? 99 : $ib );
+			}
+		);
+
+		return $gateways;
+	}
+}
