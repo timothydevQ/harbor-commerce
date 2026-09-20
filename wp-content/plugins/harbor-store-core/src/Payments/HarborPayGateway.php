@@ -184,3 +184,65 @@ class HarborPayGateway extends \WC_Payment_Gateway {
 
 		$order->update_meta_data( self::META_INTENT, (string) $intent['id'] );
 		$order->save();
+
+		switch ( $intent['status'] ?? '' ) {
+			case 'succeeded':
+				$order->payment_complete( (string) $intent['id'] );
+				$order->add_order_note( sprintf( 'Harbor Pay charge succeeded (%s).', $intent['id'] ) );
+				WC()->cart->empty_cart();
+				return array(
+					'result'   => 'success',
+					'redirect' => $this->get_return_url( $order ),
+				);
+
+			case 'requires_action':
+				// 3-D Secure / SCA: send the customer to the issuer; the webhook completes the order.
+				$order->update_status( 'pending', __( 'Awaiting 3-D Secure authentication.', 'harbor-store-core' ) );
+				return array(
+					'result'   => 'success',
+					'redirect' => esc_url_raw( (string) ( $intent['next_action']['redirect_url'] ?? $this->get_return_url( $order ) ) ),
+				);
+
+			case 'processing':
+				$order->update_status( 'on-hold', __( 'Payment processing — awaiting webhook confirmation.', 'harbor-store-core' ) );
+				WC()->cart->empty_cart();
+				return array(
+					'result'   => 'success',
+					'redirect' => $this->get_return_url( $order ),
+				);
+
+			default:
+				wc_add_notice( __( 'Your payment could not be completed. You have not been charged.', 'harbor-store-core' ), 'error' );
+				return array( 'result' => 'failure' );
+		}
+	}
+
+	/**
+	 * @param int        $order_id
+	 * @param float|null $amount
+	 * @param string     $reason
+	 * @return bool|\WP_Error
+	 */
+	public function process_refund( $order_id, $amount = null, $reason = '' ) {
+		$order  = wc_get_order( $order_id );
+		$intent = $order ? (string) $order->get_meta( self::META_INTENT ) : '';
+		if ( ! $order || '' === $intent ) {
+			return new \WP_Error( 'harbor_refund', __( 'No Harbor Pay transaction found for this order.', 'harbor-store-core' ) );
+		}
+		$amount = null === $amount ? (float) $order->get_remaining_refund_amount() : (float) $amount;
+
+		try {
+			$refund = $this->client()->refund(
+				$intent,
+				Money::to_minor_units( $amount, $order->get_currency() ),
+				$reason ?: 'requested_by_customer',
+				'refund_' . $order->get_id() . '_' . count( $order->get_refunds() ) . '_' . md5( (string) $amount )
+			);
+		} catch ( PaymentException $e ) {
+			return new \WP_Error( 'harbor_refund', $e->getMessage() );
+		}
+
+		$order->add_order_note( sprintf( 'Refunded %s via Harbor Pay (%s).', wc_price( $amount, array( 'currency' => $order->get_currency() ) ), $refund['id'] ?? '' ) );
+		return true;
+	}
+}
