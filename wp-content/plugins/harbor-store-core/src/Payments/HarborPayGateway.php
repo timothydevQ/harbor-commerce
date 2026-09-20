@@ -122,3 +122,65 @@ class HarborPayGateway extends \WC_Payment_Gateway {
 			)
 		);
 	}
+
+	public function payment_fields(): void {
+		if ( $this->description ) {
+			echo wpautop( wp_kses_post( $this->description ) );
+		}
+		if ( $this->testmode ) {
+			echo '<p class="harbor-pay-test">' . esc_html__( 'TEST MODE — use card 4242 4242 4242 4242, any future date, any CVC.', 'harbor-store-core' ) . '</p>';
+		}
+		// The processor's hosted field iframe mounts here; it returns a single-use token into the hidden input.
+		echo '<div id="harbor-pay-card" class="harbor-pay-card" aria-label="' . esc_attr__( 'Card details', 'harbor-store-core' ) . '"></div>';
+		echo '<input type="hidden" name="harbor_pay_token" id="harbor_pay_token" value="">';
+	}
+
+	public function validate_fields(): bool {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the checkout nonce.
+		$token = isset( $_POST['harbor_pay_token'] ) ? sanitize_text_field( wp_unslash( $_POST['harbor_pay_token'] ) ) : '';
+		if ( ! preg_match( '/^tok_[A-Za-z0-9_]{8,}$/', $token ) ) {
+			wc_add_notice( __( 'Please enter your card details.', 'harbor-store-core' ), 'error' );
+			return false;
+		}
+		return true;
+	}
+
+	/**
+	 * @param int $order_id
+	 * @return array{result:string,redirect?:string}
+	 */
+	public function process_payment( $order_id ): array {
+		$order = wc_get_order( $order_id );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$token = sanitize_text_field( wp_unslash( $_POST['harbor_pay_token'] ?? '' ) );
+
+		// Idempotency key is stable per order+token: a double-click or network retry can't double charge.
+		$idempotency = 'wc_' . $order->get_id() . '_' . substr( hash( 'sha256', $token . $order->get_order_key() ), 0, 24 );
+
+		try {
+			$intent = $this->client()->create_payment_intent(
+				array(
+					'amount'         => Money::to_minor_units( (float) $order->get_total(), $order->get_currency() ),
+					'currency'       => strtolower( $order->get_currency() ),
+					'source'         => $token,
+					'confirm'        => true,
+					'description'    => sprintf( '%s order #%s', get_bloginfo( 'name' ), $order->get_order_number() ),
+					'receipt_email'  => $order->get_billing_email(),
+					'return_url'     => $this->get_return_url( $order ),
+					'metadata'       => array(
+						'order_id'  => $order->get_id(),
+						'order_key' => $order->get_order_key(),
+						'site'      => home_url(),
+					),
+				),
+				$idempotency
+			);
+		} catch ( PaymentException $e ) {
+			$order->add_order_note( sprintf( 'Harbor Pay error (%s): %s', $e->error_code, $e->getMessage() ) );
+			wc_add_notice( $e->customer_message(), 'error' );
+			do_action( 'harbor_payment_failed', $order, $e );
+			return array( 'result' => 'failure' );
+		}
+
+		$order->update_meta_data( self::META_INTENT, (string) $intent['id'] );
+		$order->save();
