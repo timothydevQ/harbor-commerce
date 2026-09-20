@@ -30,3 +30,35 @@ final class PaymentApiClient {
 		$headers = array(
 			'Authorization' => 'Bearer ' . $this->secret_key,
 			'Content-Type'  => 'application/json',
+			'User-Agent'    => 'HarborStoreCore/' . HARBOR_CORE_VERSION . ' WooCommerce/' . ( defined( 'WC_VERSION' ) ? WC_VERSION : '?' ),
+		);
+		if ( '' !== $idempotency_key ) {
+			// Safe retries: the processor returns the original result instead of charging twice.
+			$headers['Idempotency-Key'] = $idempotency_key;
+		}
+
+		$response = wp_remote_request(
+			rtrim( $this->api_base, '/' ) . '/' . ltrim( $path, '/' ),
+			array(
+				'method'  => $method,
+				'headers' => $headers,
+				'body'    => 'GET' === $method ? null : wp_json_encode( $body ),
+				'timeout' => $this->timeout,
+			)
+		);
+
+		if ( is_wp_error( $response ) ) {
+			throw new PaymentException( 'Payment provider unreachable: ' . $response->get_error_message(), 'network_error', true );
+		}
+
+		$code = (int) wp_remote_retrieve_response_code( $response );
+		$data = json_decode( (string) wp_remote_retrieve_body( $response ), true );
+		$data = is_array( $data ) ? $data : array();
+
+		if ( $code >= 400 ) {
+			$error = $data['error'] ?? array();
+			throw new PaymentException(
+				(string) ( $error['message'] ?? 'Payment failed.' ),
+				(string) ( $error['code'] ?? 'http_' . $code ),
+				$code >= 500 || 429 === $code
+			);
