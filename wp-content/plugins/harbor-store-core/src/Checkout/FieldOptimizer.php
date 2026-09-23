@@ -34,3 +34,40 @@ final class FieldOptimizer {
 		'email'      => 'email',
 		'first_name' => 'given-name',
 		'last_name'  => 'family-name',
+		'country'    => 'country',
+		'address_1'  => 'address-line1',
+		'address_2'  => 'address-line2',
+		'postcode'   => 'postal-code',
+		'city'       => 'address-level2',
+		'state'      => 'address-level1',
+		'phone'      => 'tel',
+	);
+
+	/**
+	 * @param array<string,array<string,array<string,mixed>>> $fields WooCommerce checkout fields.
+	 * @return array<string,array<string,array<string,mixed>>>
+	 */
+	public function optimize( array $fields ): array {
+		foreach ( array( 'billing', 'shipping' ) as $group ) {
+			if ( ! isset( $fields[ $group ] ) ) {
+				continue;
+			}
+			unset( $fields[ $group ][ "{$group}_company" ] );
+
+			foreach ( $fields[ $group ] as $key => &$field ) {
+				$suffix = substr( $key, strlen( $group ) + 1 );
+				$token  = self::AUTOCOMPLETE[ $suffix ] ?? null;
+				if ( $token ) {
+					$field['autocomplete'] = ( 'shipping' === $group ? 'shipping ' : 'billing ' ) . $token;
+				}
+				if ( 'address_2' === $suffix ) {
+					$field['required']    = false;
+					$field['label_class'] = array( 'screen-reader-text' );
+					$field['class']       = array_values( array_unique( array_merge( $field['class'] ?? array(), array( 'harbor-collapsible' ) ) ) );
+				}
+				if ( 'phone' === $suffix ) {
+					$field['required'] = false;
+					$field['type']     = 'tel';
+					$field['label']    = ( $field['label'] ?? 'Phone' );
+					$field['description'] = 'For delivery updates only.';
+				}
