@@ -25,3 +25,31 @@ final class FreeShippingProgressTest extends TestCase {
 		$this->assertSame( 'started', $state['stage'] );
 		$this->assertSame( 45.0, $state['remaining'] );
 		$this->assertSame( 40, $state['percent'] );
+	}
+
+	public function test_close_nudge_window_starts_at_70_percent(): void {
+		$this->assertSame( 'started', ( new FreeShippingProgress( 100 ) )->for_subtotal( 69.99 )['stage'] );
+		$this->assertSame( 'close', ( new FreeShippingProgress( 100 ) )->for_subtotal( 70 )['stage'] );
+	}
+
+	public function test_qualified_at_exact_threshold(): void {
+		$state = ( new FreeShippingProgress( 75 ) )->for_subtotal( 75 );
+		$this->assertTrue( $state['qualified'] );
+		$this->assertSame( 0.0, $state['remaining'] );
+		$this->assertSame( 100, $state['percent'] );
+	}
+
+	public function test_percent_never_exceeds_100(): void {
+		$this->assertSame( 100, ( new FreeShippingProgress( 75 ) )->for_subtotal( 500 )['percent'] );
+	}
+
+	public function test_float_precision_does_not_leave_a_cent_remaining(): void {
+		// 0.1 + 0.2 style rounding must not show "$0.00 away".
+		$state = ( new FreeShippingProgress( 0.3 ) )->for_subtotal( 0.1 + 0.2 );
+		$this->assertTrue( $state['qualified'] );
+	}
+
+	public function test_negative_subtotal_is_clamped(): void {
+		$this->assertSame( 0, ( new FreeShippingProgress( 75 ) )->for_subtotal( -10 )['percent'] );
+	}
+}
