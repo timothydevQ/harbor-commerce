@@ -39,3 +39,45 @@ final class FreeShippingBar {
 		return (float) WC()->cart->get_displayed_subtotal() - (float) WC()->cart->get_discount_total();
 	}
 
+	public function render(): string {
+		$state = ( new FreeShippingProgress( $this->settings->float( 'free_shipping_threshold' ) ) )->for_subtotal( $this->subtotal() );
+		if ( ! $state['enabled'] ) {
+			return '<div class="harbor-fsb" hidden></div>';
+		}
+
+		$message = match ( $state['stage'] ) {
+			'qualified' => __( 'You\'ve unlocked <strong>free shipping</strong> 🎉', 'harbor-store-core' ),
+			/* translators: %s: amount remaining */
+			default     => sprintf( __( 'You\'re <strong>%s</strong> away from free shipping', 'harbor-store-core' ), wc_price( $state['remaining'] ) ),
+		};
+
+		return sprintf(
+			'<div class="harbor-fsb harbor-fsb--%1$s" role="status" aria-live="polite">
+				<p class="harbor-fsb__msg">%2$s</p>
+				<div class="harbor-fsb__track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="%3$d"><span style="width:%3$d%%"></span></div>
+			</div>',
+			esc_attr( $state['stage'] ),
+			wp_kses_post( $message ),
+			(int) $state['percent']
+		);
+	}
+
+	public function echo_bar(): void {
+		echo $this->render(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in render().
+	}
+
+	public function echo_bar_row(): void {
+		echo '<tr class="harbor-fsb-row"><td colspan="2">' . $this->render() . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	}
+
+	/**
+	 * Replace every bar on the page after AJAX add-to-cart.
+	 *
+	 * @param array<string,string> $fragments
+	 * @return array<string,string>
+	 */
+	public function fragment( array $fragments ): array {
+		$fragments['div.harbor-fsb'] = $this->render();
+		return $fragments;
+	}
+}
