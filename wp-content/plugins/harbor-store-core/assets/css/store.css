@@ -1,0 +1,24 @@
+/* Harbor Store Core — components shared by cart, mini-cart, checkout and product pages.
+   Colours come from theme tokens when present, with sensible fallbacks. */
+:root {
+  --hc-accent: var(--harbor-accent, #2f5d50);
+  --hc-accent-soft: var(--harbor-accent-soft, #e6efe9);
+  --hc-warn: var(--harbor-warn, #b45309);
+  --hc-border: var(--harbor-border, #dcdfe3);
+  --hc-radius: var(--harbor-radius, 10px);
+}
+
+/* Free-shipping bar */
+.harbor-fsb { margin: 0 0 1rem; }
+.harbor-fsb__msg { margin: 0 0 .4rem; font-size: .95rem; }
+.harbor-fsb__track { height: 8px; background: var(--hc-accent-soft); border-radius: 99px; overflow: hidden; }
+.harbor-fsb__track > span { display: block; height: 100%; background: var(--hc-accent); border-radius: inherit; transition: width .4s ease; }
+.harbor-fsb--close .harbor-fsb__msg strong { color: var(--hc-warn); }
+.harbor-fsb--qualified .harbor-fsb__track > span { width: 100% !important; }
+.harbor-fsb-row td { padding: .75rem 0 !important; border: 0 !important; }
+@media (prefers-reduced-motion: reduce) { .harbor-fsb__track > span { transition: none; } }
+
+/* Checkout */
+.harbor-focused-checkout .site-footer .widget-area,
+.harbor-focused-checkout aside.sidebar { display: none; }
+.harbor-reveal { background: none; border: 0; padding: 0 0 .75rem; color: var(--hc-accent); text-decoration: underline; cursor: pointer; font-size: .9rem; }
