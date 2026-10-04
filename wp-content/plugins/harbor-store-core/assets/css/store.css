@@ -22,3 +22,28 @@
 .harbor-focused-checkout .site-footer .widget-area,
 .harbor-focused-checkout aside.sidebar { display: none; }
 .harbor-reveal { background: none; border: 0; padding: 0 0 .75rem; color: var(--hc-accent); text-decoration: underline; cursor: pointer; font-size: .9rem; }
+.harbor-suggest { font-size: .85rem; margin: .25rem 0 0; }
+.harbor-suggest button { background: none; border: 0; padding: 0; color: var(--hc-accent); text-decoration: underline; cursor: pointer; }
+.harbor-trust { list-style: none; margin: 0 0 1rem; padding: .75rem 1rem; display: grid; gap: .35rem; background: var(--hc-accent-soft); border-radius: var(--hc-radius); font-size: .9rem; }
+.harbor-coupon { margin: 0 0 1rem; }
+.harbor-coupon summary { cursor: pointer; color: var(--hc-accent); }
+.harbor-coupon__row { display: flex; gap: .5rem; margin-top: .5rem; }
+.harbor-coupon__row input { flex: 1; }
+#place_order[aria-busy="true"] { opacity: .7; pointer-events: none; }
+
+/* Order bump */
+.harbor-bump { border: 2px dashed var(--hc-accent); border-radius: var(--hc-radius); padding: .9rem 1rem; margin: 0 0 1.25rem; background: #fff; }
+.harbor-bump.is-checked { border-style: solid; background: var(--hc-accent-soft); }
+.harbor-bump label { display: flex; gap: .6rem; align-items: flex-start; cursor: pointer; }
+.harbor-bump input { margin-top: .25rem; width: 1.1rem; height: 1.1rem; accent-color: var(--hc-accent); }
+.harbor-bump__desc { margin: .4rem 0 0 1.7rem; font-size: .85rem; opacity: .8; }
+.harbor-bump-tag { display: inline-block; margin-left: .35rem; padding: 0 .4rem; border-radius: 4px; background: var(--hc-accent-soft); font-size: .7rem; }
+
+/* Harbor Pay */
+.harbor-pay-card { padding: .6rem; border: 1px solid var(--hc-border); border-radius: 6px; background: #fff; }
+.harbor-pay-test { font-size: .8rem; padding: .35rem .6rem; background: #fff7ed; border-radius: 6px; }
+
+/* Product page */
+.harbor-low-stock { color: var(--hc-warn); font-weight: 600; margin: .25rem 0 .75rem; }
+.harbor-pdp-assurance { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .35rem; font-size: .9rem; }
+.harbor-pdp-assurance li::before { content: "✓"; color: var(--hc-accent); margin-right: .5rem; font-weight: 700; }
