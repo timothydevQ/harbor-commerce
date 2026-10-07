@@ -1,0 +1,35 @@
+# Harbor Commerce — local development stack
+# nginx (HTTP/2-style config, FastCGI cache) → php-fpm (WordPress) → MariaDB, with Redis object cache and Mailpit.
+name: harbor-commerce
+
+services:
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_NAME:-harbor}
+      MARIADB_USER: ${DB_USER:-harbor}
+      MARIADB_PASSWORD: ${DB_PASSWORD:-harbor}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
+    command: >
+      --innodb-buffer-pool-size=256M
+      --max-connections=200
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+
+  wordpress:
+    build: ./docker/php
+    restart: unless-stopped
+    depends_on:
