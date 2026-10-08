@@ -33,3 +33,38 @@ services:
     build: ./docker/php
     restart: unless-stopped
     depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: ${DB_NAME:-harbor}
+      WORDPRESS_DB_USER: ${DB_USER:-harbor}
+      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD:-harbor}
+      WORDPRESS_TABLE_PREFIX: hc_
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_ENVIRONMENT_TYPE', getenv('WP_ENVIRONMENT_TYPE') ?: 'local');
+        define('WP_REDIS_HOST', 'redis');
+        define('WP_REDIS_PORT', 6379);
+        define('WP_REDIS_PREFIX', 'harbor:');
+        define('DISALLOW_FILE_EDIT', true);
+        define('WP_POST_REVISIONS', 10);
+        define('AUTOSAVE_INTERVAL', 120);
+        define('WP_MEMORY_LIMIT', '256M');
+        define('HARBOR_CF_ZONE_ID', getenv('CF_ZONE_ID') ?: '');
+        define('HARBOR_CF_API_TOKEN', getenv('CF_API_TOKEN') ?: '');
+        define('HARBOR_PAY_SECRET', getenv('HARBOR_PAY_SECRET') ?: 'whsec_local_dev_only');
+    env_file:
+      - .env
+    volumes:
+      - wp_core:/var/www/html
+      - ./wp-content/plugins:/var/www/html/wp-content/plugins
+      - ./wp-content/themes:/var/www/html/wp-content/themes
+      - ./wp-content/mu-plugins:/var/www/html/wp-content/mu-plugins
+      - ./docker/php/php.ini:/usr/local/etc/php/conf.d/zz-harbor.ini:ro
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on: [wordpress]
