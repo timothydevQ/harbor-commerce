@@ -25,3 +25,30 @@
         "wp-coding-standards/wpcs": "^3.1",
         "phpcompatibility/phpcompatibility-wp": "^2.1",
         "dealerdirect/phpcodesniffer-composer-installer": "^1.0"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Harbor\\StoreCore\\": "wp-content/plugins/harbor-store-core/src/",
+            "Harbor\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "installer-paths": {
+            "wp-content/plugins/{$name}/": ["type:wordpress-plugin"],
+            "wp-content/themes/{$name}/": ["type:wordpress-theme"]
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "composer/installers": true,
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "lint": "find wp-content/plugins/harbor-store-core wp-content/themes/harbor-elementor -name '*.php' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 php -l",
+        "phpcs": "phpcs",
+        "audit:plugins": "composer outdated 'wpackagist-*' --direct"
+    }
+}
