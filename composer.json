@@ -1,0 +1,27 @@
+{
+    "name": "harbor/harbor-commerce",
+    "description": "Harbor & Pine — WooCommerce + Elementor store: custom plugin, child theme, infrastructure and tooling.",
+    "type": "project",
+    "license": "proprietary",
+    "repositories": [
+        { "type": "composer", "url": "https://wpackagist.org", "only": ["wpackagist-plugin/*", "wpackagist-theme/*"] }
+    ],
+    "require": {
+        "php": ">=8.1",
+        "composer/installers": "^2.3",
+        "wpackagist-plugin/woocommerce": "*",
+        "wpackagist-plugin/elementor": "*",
+        "wpackagist-plugin/woocommerce-gateway-stripe": "*",
+        "wpackagist-plugin/woocommerce-paypal-payments": "*",
+        "wpackagist-plugin/redis-cache": "*",
+        "wpackagist-plugin/wordfence": "*",
+        "wpackagist-plugin/updraftplus": "*",
+        "wpackagist-plugin/wp-mail-smtp": "*",
+        "wpackagist-theme/hello-elementor": "*"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.5",
+        "squizlabs/php_codesniffer": "^3.10",
+        "wp-coding-standards/wpcs": "^3.1",
+        "phpcompatibility/phpcompatibility-wp": "^2.1",
+        "dealerdirect/phpcodesniffer-composer-installer": "^1.0"
