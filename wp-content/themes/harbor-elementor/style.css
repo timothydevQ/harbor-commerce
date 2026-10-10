@@ -1,0 +1,12 @@
+/*
+Theme Name:   Harbor Elementor
+Theme URI:    https://github.com/timothydevQ/harbor-commerce
+Description:  Child theme of Hello Elementor for the Harbor & Pine WooCommerce store. Design tokens, WooCommerce UX enhancements, custom Elementor widgets.
+Author:       Timothy J. Cote II
+Template:     hello-elementor
+Version:      1.0.0
+Requires PHP: 8.1
+Text Domain:  harbor-elementor
+*/
+
+/* Styles are built from src/css into dist/ — see package.json. */
