@@ -44,3 +44,50 @@ wp option update woocommerce_store_postcode "48843"
 wp option update woocommerce_currency "USD"
 wp option update woocommerce_calc_taxes "yes"
 wp option update woocommerce_enable_guest_checkout "yes"            # guest checkout = fewer abandoned carts
+wp option update woocommerce_enable_checkout_login_reminder "yes"
+wp option update woocommerce_enable_signup_and_login_from_checkout "yes"
+wp option update woocommerce_registration_generate_password "yes"
+wp option update woocommerce_enable_ajax_add_to_cart "yes"
+wp option update woocommerce_cart_redirect_after_add "no"
+wp option update woocommerce_coming_soon "no" 2>/dev/null || true
+wp option update woocommerce_force_ssl_checkout "yes" 2>/dev/null || true
+wp option update woocommerce_custom_orders_table_enabled "yes"      # HPOS
+
+echo "==> Core WooCommerce pages"
+wp wc tool run install_pages --user="$ADMIN_USER" >/dev/null || true
+
+echo "==> Classic cart/checkout (needed for Elementor widgets, order bump and checkout field optimisation)"
+CART_ID="$(wp option get woocommerce_cart_page_id)"
+CHECKOUT_ID="$(wp option get woocommerce_checkout_page_id)"
+wp post update "$CART_ID" --post_content='<!-- wp:shortcode -->[woocommerce_cart]<!-- /wp:shortcode -->'
+wp post update "$CHECKOUT_ID" --post_content='<!-- wp:shortcode -->[woocommerce_checkout]<!-- /wp:shortcode -->'
+
+echo "==> Shipping zones"
+bash /scripts/setup-shipping.sh
+
+echo "==> Payment gateways (sandbox)"
+wp option update woocommerce_harbor_pay_settings --format=json \
+  '{"enabled":"yes","title":"Card (Harbor Pay)","description":"Pay securely by card.","testmode":"yes","api_base":"https://sandbox.harborpay.example/v1"}'
+wp option update woocommerce_cod_settings --format=json '{"enabled":"no"}'
+if [[ -n "${STRIPE_TEST_SECRET_KEY:-}" ]]; then
+  # Build JSON with PHP so keys are escaped correctly.
+  STRIPE_JSON="$(php -r 'echo json_encode(["enabled"=>"yes","testmode"=>"yes","test_publishable_key"=>getenv("STRIPE_TEST_PUBLISHABLE_KEY"),"test_secret_key"=>getenv("STRIPE_TEST_SECRET_KEY"),"payment_request"=>"yes"]);')"
+  wp option update woocommerce_stripe_settings --format=json "$STRIPE_JSON"
+fi
+
+echo "==> Harbor Store Core settings"
+wp option update harbor_store_core --format=json '{
+  "free_shipping_threshold": 75,
+  "order_bump_product_sku": "HP-CARE-KIT",
+  "order_bump_discount_pct": 15,
+  "disable_cart_fragments_outside_shop": true,
+  "login_max_attempts": 5,
+  "login_lockout_minutes": 15,
+  "ga4_measurement_id": ""
+}'
+
+echo "==> Sample catalog"
+bash /scripts/seed-products.sh
+
+wp cache flush
+echo "Done. Store: $SITE_URL  |  Admin: $SITE_URL/wp-admin  |  Mail: http://localhost:8025"
