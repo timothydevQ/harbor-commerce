@@ -33,3 +33,38 @@ final class Settings {
 	}
 
 	/** @return array<string,mixed> */
+	public function all(): array {
+		if ( null === $this->cache ) {
+			$stored      = get_option( self::OPTION, array() );
+			$this->cache = array_merge( self::defaults(), is_array( $stored ) ? $stored : array() );
+		}
+		return $this->cache;
+	}
+
+	public function get( string $key, mixed $fallback = null ): mixed {
+		return $this->all()[ $key ] ?? $fallback;
+	}
+
+	public function float( string $key ): float {
+		return (float) $this->get( $key, 0 );
+	}
+
+	public function int( string $key ): int {
+		return (int) $this->get( $key, 0 );
+	}
+
+	public function bool( string $key ): bool {
+		return filter_var( $this->get( $key, false ), FILTER_VALIDATE_BOOLEAN );
+	}
+
+	public function string( string $key ): string {
+		return (string) $this->get( $key, '' );
+	}
+
+	/** @param array<string,mixed> $values */
+	public function update( array $values ): void {
+		$merged = array_merge( $this->all(), $values );
+		update_option( self::OPTION, $merged );
+		$this->cache = $merged;
+	}
+}
