@@ -24,3 +24,29 @@ define( 'HARBOR_CORE_URL', plugin_dir_url( __FILE__ ) );
 spl_autoload_register(
 	static function ( string $class ): void {
 		$prefix = 'Harbor\\StoreCore\\';
+		if ( strncmp( $class, $prefix, strlen( $prefix ) ) !== 0 ) {
+			return;
+		}
+		$file = HARBOR_CORE_DIR . 'src/' . str_replace( '\\', '/', substr( $class, strlen( $prefix ) ) ) . '.php';
+		if ( is_readable( $file ) ) {
+			require $file;
+		}
+	}
+);
+
+// Declare compatibility with WooCommerce High-Performance Order Storage and the Cart/Checkout blocks.
+add_action(
+	'before_woocommerce_init',
+	static function (): void {
+		if ( class_exists( \Automattic\WooCommerce\Utilities\FeaturesUtil::class ) ) {
+			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', __FILE__, true );
+			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'cart_checkout_blocks', __FILE__, false );
+		}
+	}
+);
+
+// Security + performance modules run even if WooCommerce is temporarily disabled.
+add_action( 'plugins_loaded', array( \Harbor\StoreCore\Plugin::class, 'boot' ), 20 );
+
+register_activation_hook( __FILE__, array( \Harbor\StoreCore\Plugin::class, 'activate' ) );
+register_deactivation_hook( __FILE__, array( \Harbor\StoreCore\Plugin::class, 'deactivate' ) );
