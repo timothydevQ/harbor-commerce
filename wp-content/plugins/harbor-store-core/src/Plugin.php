@@ -33,3 +33,39 @@ final class Plugin {
 	private static bool $booted = false;
 
 	public static function boot(): void {
+		if ( self::$booted ) {
+			return;
+		}
+		self::$booted = true;
+
+		$settings = new Settings();
+
+		// Site-wide modules.
+		( new Hardening( $settings ) )->register();
+		( new Optimizer( $settings ) )->register();
+		( new SiteHealth() )->register();
+		( new SettingsPage( $settings ) )->register();
+
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			\WP_CLI::add_command( 'harbor', new Commands( $settings ) );
+		}
+
+		if ( ! class_exists( 'WooCommerce' ) ) {
+			add_action( 'admin_notices', array( self::class, 'missing_woocommerce_notice' ) );
+			return;
+		}
+
+		// Payments.
+		add_filter(
+			'woocommerce_payment_gateways',
+			static function ( array $gateways ): array {
+				$gateways[] = HarborPayGateway::class;
+				return $gateways;
+			}
+		);
+		( new GatewayRules( $settings ) )->register();
+		( new WebhookController() )->register();
+
+		// Shipping.
+		add_filter(
+			'woocommerce_shipping_methods',
