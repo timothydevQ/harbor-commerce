@@ -38,3 +38,43 @@ final class SecurityTest extends TestCase {
 	public function test_store_keys_do_not_leak_ip_or_username(): void {
 		$store = new MemoryStore();
 		( new LoginThrottle( $store ) )->record_failure( '10.0.0.1', 'alice' );
+		$key = array_key_first( $store->data );
+		$this->assertStringNotContainsString( 'alice', $key );
+		$this->assertStringNotContainsString( '10.0.0.1', $key );
+		$this->assertLessThanOrEqual( 172, strlen( $key ) ); // transient name limit
+	}
+
+	public function test_headers_report_only_csp_by_default(): void {
+		$h = ( new SecurityHeaders() )->headers( true, false, false );
+		$this->assertArrayHasKey( 'Content-Security-Policy-Report-Only', $h );
+		$this->assertArrayNotHasKey( 'Content-Security-Policy', $h );
+		$this->assertSame( 'nosniff', $h['X-Content-Type-Options'] );
+		$this->assertStringContainsString( 'max-age=31536000', $h['Strict-Transport-Security'] );
+	}
+
+	public function test_enforced_csp_allows_payment_providers(): void {
+		$h = ( new SecurityHeaders( false ) )->headers( true, false, false );
+		$csp = $h['Content-Security-Policy'];
+		$this->assertStringContainsString( 'https://js.stripe.com', $csp );
+		$this->assertStringContainsString( 'https://www.paypal.com', $csp );
+		$this->assertStringContainsString( "object-src 'none'", $csp );
+		$this->assertStringContainsString( "frame-ancestors 'self'", $csp );
+	}
+
+	public function test_no_hsts_over_http_and_no_csp_in_admin(): void {
+		$h = ( new SecurityHeaders() )->headers( false, true, false );
+		$this->assertArrayNotHasKey( 'Strict-Transport-Security', $h );
+		$this->assertArrayNotHasKey( 'Content-Security-Policy-Report-Only', $h );
+	}
+
+	public function test_sensitive_pages_are_no_store(): void {
+		$h = ( new SecurityHeaders() )->headers( true, false, true );
+		$this->assertStringContainsString( 'no-store', $h['Cache-Control'] );
+	}
+
+	public function test_money_minor_units(): void {
+		$this->assertSame( 1999, Money::to_minor_units( 19.99, 'USD' ) );
+		$this->assertSame( 1015, Money::to_minor_units( 10.15, 'usd' ) ); // float 10.15*100 = 1014.999…
+		$this->assertSame( 1500, Money::to_minor_units( 1500, 'JPY' ) );
+	}
+}
