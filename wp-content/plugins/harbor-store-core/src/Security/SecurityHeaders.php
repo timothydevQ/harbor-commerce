@@ -32,3 +32,38 @@ final class SecurityHeaders {
 	public static function csp_string(): string {
 		$parts = array();
 		foreach ( self::CSP as $directive => $sources ) {
+			$parts[] = $directive . ' ' . implode( ' ', $sources );
+		}
+		return implode( '; ', $parts ) . '; upgrade-insecure-requests';
+	}
+
+	/**
+	 * @return array<string,string>
+	 */
+	public function headers( bool $is_https, bool $is_admin, bool $is_sensitive_page ): array {
+		$headers = array(
+			'X-Content-Type-Options' => 'nosniff',
+			'X-Frame-Options'        => 'SAMEORIGIN',
+			'Referrer-Policy'        => 'strict-origin-when-cross-origin',
+			'Permissions-Policy'     => 'camera=(), microphone=(), geolocation=(), payment=(self "https://js.stripe.com")',
+			'Cross-Origin-Opener-Policy' => 'same-origin-allow-popups', // PayPal/Stripe popups need this, not same-origin.
+		);
+
+		if ( $is_https ) {
+			$headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
+		}
+
+		// wp-admin and the Elementor editor rely on too many dynamic sources for a strict CSP.
+		if ( ! $is_admin ) {
+			$name             = $this->csp_report_only ? 'Content-Security-Policy-Report-Only' : 'Content-Security-Policy';
+			$headers[ $name ] = self::csp_string();
+		}
+
+		// Cart/checkout/account must never be cached by browsers, proxies or Cloudflare.
+		if ( $is_sensitive_page ) {
+			$headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, private';
+		}
+
+		return $headers;
+	}
+}
