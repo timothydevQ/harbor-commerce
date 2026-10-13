@@ -42,3 +42,47 @@ final class Optimizer {
 		$post = get_post();
 		if ( $post && ( has_shortcode( $post->post_content, 'products' ) || str_contains( (string) get_post_meta( $post->ID, '_elementor_data', true ), 'woocommerce-' ) ) ) {
 			return true;
+		}
+		return (bool) apply_filters( 'harbor_is_shop_context', false );
+	}
+
+	public function trim_assets(): void {
+		if ( is_admin() || $this->is_shop_context() ) {
+			return;
+		}
+
+		if ( $this->settings->bool( 'disable_cart_fragments_outside_shop' ) ) {
+			// Cart fragments fire an uncached admin-ajax call on every page view.
+			wp_dequeue_script( 'wc-cart-fragments' );
+		}
+
+		if ( $this->settings->bool( 'dequeue_woo_assets_outside_shop' ) ) {
+			foreach ( array( 'woocommerce-general', 'woocommerce-layout', 'woocommerce-smallscreen', 'wc-blocks-style' ) as $style ) {
+				wp_dequeue_style( $style );
+			}
+			foreach ( array( 'woocommerce', 'wc-add-to-cart', 'sourcebuster-js', 'wc-order-attribution' ) as $script ) {
+				wp_dequeue_script( $script );
+			}
+		}
+	}
+
+	public function preload_product_image(): void {
+		if ( ! function_exists( 'is_product' ) || ! is_product() ) {
+			return;
+		}
+		$product = wc_get_product( get_queried_object_id() );
+		$id      = $product ? $product->get_image_id() : 0;
+		if ( ! $id ) {
+			return;
+		}
+		$src    = wp_get_attachment_image_url( $id, 'woocommerce_single' );
+		$srcset = wp_get_attachment_image_srcset( $id, 'woocommerce_single' );
+		if ( ! $src ) {
+			return;
+		}
+		printf(
+			'<link rel="preload" as="image" href="%s"%s imagesizes="(max-width: 768px) 100vw, 50vw" fetchpriority="high">' . "\n",
+			esc_url( $src ),
+			$srcset ? ' imagesrcset="' . esc_attr( $srcset ) . '"' : ''
+		);
+	}
