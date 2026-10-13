@@ -31,3 +31,36 @@ final class SettingsPage {
 
 	public function __construct( private Settings $settings ) {}
 
+	public function register(): void {
+		add_action( 'admin_menu', array( $this, 'menu' ), 60 );
+		add_action( 'admin_init', array( $this, 'register_setting' ) );
+	}
+
+	public function menu(): void {
+		$parent = class_exists( 'WooCommerce' ) ? 'woocommerce' : 'options-general.php';
+		add_submenu_page( $parent, 'Harbor Store', 'Harbor Store', 'manage_woocommerce', self::SLUG, array( $this, 'render' ) );
+	}
+
+	public function register_setting(): void {
+		register_setting(
+			self::SLUG,
+			Settings::OPTION,
+			array(
+				'type'              => 'array',
+				'sanitize_callback' => array( $this, 'sanitize' ),
+			)
+		);
+	}
+
+	/**
+	 * @param mixed $input
+	 * @return array<string,mixed>
+	 */
+	public function sanitize( $input ): array {
+		$input = is_array( $input ) ? $input : array();
+		$clean = array();
+		foreach ( self::FIELDS as $key => $field ) {
+			$raw           = $input[ $key ] ?? null;
+			$clean[ $key ] = match ( $field['type'] ) {
+				'checkbox' => ! empty( $raw ),
+				'number'   => max( 0, (float) $raw ),
