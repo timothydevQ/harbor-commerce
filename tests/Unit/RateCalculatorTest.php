@@ -41,3 +41,47 @@ final class RateCalculatorTest extends TestCase {
 		$parcels = $calc->parcels( array( self::item( 1.8, '18x11x7', 2 ) ) ); // 1386/139 = 9.97 → 10 lb each
 		$this->assertSame( array( 10, 10 ), $parcels );
 	}
+
+	public function test_parcels_are_capped_at_max_package_weight(): void {
+		$calc = new RateCalculator( 0.0, 50.0 );
+		$this->assertSame( array( 50 ), $calc->parcels( array( self::item( 70, '10x10x10' ) ) ) );
+	}
+
+	public function test_domestic_quote(): void {
+		$calc  = new RateCalculator();
+		$quote = $calc->quote( 'domestic', array( self::item( 4.2, '6x6x6' ) ) ); // 5 lb billable
+		// ground: 7.95 + 4 × 0.55 = 10.15 ; express: 19.95 + 4 × 1.40 = 25.55
+		$this->assertEqualsWithDelta( 10.15, $quote['ground']['cost'], 0.001 );
+		$this->assertEqualsWithDelta( 25.55, $quote['express']['cost'], 0.001 );
+		$this->assertSame( 5, $quote['ground']['transit_days'] );
+		$this->assertSame( 1, $quote['ground']['parcels'] );
+	}
+
+	public function test_handling_fee_is_added_once_per_shipment(): void {
+		$with    = ( new RateCalculator( 2.50 ) )->quote( 'local', array( self::item( 1.8, '18x11x7', 2 ) ) );
+		$without = ( new RateCalculator() )->quote( 'local', array( self::item( 1.8, '18x11x7', 2 ) ) );
+		$this->assertEqualsWithDelta( 2.50, $with['ground']['cost'] - $without['ground']['cost'], 0.001 );
+	}
+
+	public function test_empty_cart_returns_no_quotes(): void {
+		$this->assertSame( array(), ( new RateCalculator() )->quote( 'domestic', array() ) );
+	}
+
+	public function test_unknown_zone_throws(): void {
+		$this->expectException( \InvalidArgumentException::class );
+		( new RateCalculator() )->quote( 'mars', array( self::item( 1, '1x1x1' ) ) );
+	}
+
+	public function test_zone_mapping(): void {
+		$this->assertSame( 'local', RateCalculator::zone_for( 'US', 'mi' ) );
+		$this->assertSame( 'domestic', RateCalculator::zone_for( 'US', 'CA' ) );
+		$this->assertSame( 'canada', RateCalculator::zone_for( 'CA', 'ON' ) );
+		$this->assertNull( RateCalculator::zone_for( 'GB', '' ) );
+	}
+
+	public function test_delivery_estimate_skips_weekends(): void {
+		$friday = new \DateTimeImmutable( '2026-12-04' ); // Friday
+		$this->assertSame( '2026-12-07', RateCalculator::estimated_delivery( $friday, 1 )->format( 'Y-m-d' ) ); // Monday
+		$this->assertSame( '2026-12-11', RateCalculator::estimated_delivery( $friday, 5 )->format( 'Y-m-d' ) ); // next Friday
+	}
+}
