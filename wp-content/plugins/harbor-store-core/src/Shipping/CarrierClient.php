@@ -64,3 +64,36 @@ final class CarrierClient {
 						'units'       => array( 'weight' => 'lb', 'dimension' => 'in' ),
 					)
 				),
+			)
+		);
+
+		if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+			// Trip the breaker for 5 minutes so every checkout refresh doesn't wait on a dead API.
+			set_transient( self::BREAKER_KEY, 1, 5 * MINUTE_IN_SECONDS );
+			wc_get_logger()->warning(
+				'Carrier API unavailable, using table rates: ' . ( is_wp_error( $response ) ? $response->get_error_message() : wp_remote_retrieve_response_code( $response ) ),
+				array( 'source' => 'harbor-shipping' )
+			);
+			return null;
+		}
+
+		$body  = json_decode( (string) wp_remote_retrieve_body( $response ), true );
+		$rates = array();
+		foreach ( (array) ( $body['rates'] ?? array() ) as $rate ) {
+			$service = sanitize_key( (string) ( $rate['service'] ?? '' ) );
+			if ( '' === $service || ! isset( $rate['amount'] ) ) {
+				continue;
+			}
+			$rates[ $service ] = array(
+				'cost'         => (float) $rate['amount'],
+				'transit_days' => (int) ( $rate['estimated_days'] ?? 5 ),
+				'carrier'      => sanitize_text_field( (string) ( $rate['carrier'] ?? '' ) ),
+			);
+		}
+
+		if ( $rates ) {
+			set_transient( $cache_key, $rates, $this->cache_ttl );
+		}
+		return $rates ?: null;
+	}
+}
