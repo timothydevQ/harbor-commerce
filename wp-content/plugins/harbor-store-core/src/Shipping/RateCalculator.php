@@ -97,3 +97,53 @@ final class RateCalculator {
 	 * @return array<string,array{cost:float,transit_days:int,parcels:int}>
 	 */
 	public function quote( string $zone, array $items ): array {
+		if ( ! isset( self::TABLE[ $zone ] ) ) {
+			throw new \InvalidArgumentException( "Unknown shipping zone: {$zone}" );
+		}
+
+		$parcels = $this->parcels( $items );
+		if ( array() === $parcels ) {
+			return array();
+		}
+
+		$quotes = array();
+		foreach ( self::TABLE[ $zone ] as $service => [ $base, $per_lb, $days ] ) {
+			$cost = 0.0;
+			foreach ( $parcels as $lb ) {
+				// First pound is included in the base price.
+				$cost += $base + max( 0, $lb - 1 ) * $per_lb;
+			}
+			$quotes[ $service ] = array(
+				'cost'         => round( $cost + $this->handling_fee, 2 ),
+				'transit_days' => $days,
+				'parcels'      => count( $parcels ),
+			);
+		}
+		return $quotes;
+	}
+
+	/** Maps a WooCommerce destination to a rate zone. */
+	public static function zone_for( string $country, string $state, string $origin_state = 'MI' ): ?string {
+		return match ( true ) {
+			'US' === $country && strtoupper( $state ) === $origin_state => 'local',
+			'US' === $country                                         => 'domestic',
+			'CA' === $country                                         => 'canada',
+			default                                                   => null,
+		};
+	}
+
+	/**
+	 * Adds business days (skipping weekends) to get an estimated delivery date.
+	 */
+	public static function estimated_delivery( \DateTimeImmutable $ship_date, int $transit_days ): \DateTimeImmutable {
+		$date  = $ship_date;
+		$added = 0;
+		while ( $added < $transit_days ) {
+			$date = $date->modify( '+1 day' );
+			if ( (int) $date->format( 'N' ) < 6 ) {
+				++$added;
+			}
+		}
+		return $date;
+	}
+}
