@@ -55,3 +55,60 @@ class CarrierRateMethod extends \WC_Shipping_Method {
 				'type'    => 'price',
 				'default' => '0',
 			),
+			'live_rates'    => array(
+				'title'   => __( 'Live carrier rates', 'harbor-store-core' ),
+				'type'    => 'checkbox',
+				'label'   => __( 'Query the carrier API (falls back to table rates on failure)', 'harbor-store-core' ),
+				'default' => 'yes',
+			),
+			'cutoff_hour'   => array(
+				'title'       => __( 'Same-day ship cutoff (24h)', 'harbor-store-core' ),
+				'type'        => 'number',
+				'default'     => '14',
+				'description' => __( 'Orders after this hour ship next business day.', 'harbor-store-core' ),
+			),
+		);
+	}
+
+	/**
+	 * @param array<string,mixed> $package
+	 */
+	public function calculate_shipping( $package = array() ): void {
+		$dest = $package['destination'] ?? array();
+		$zone = RateCalculator::zone_for( (string) ( $dest['country'] ?? '' ), (string) ( $dest['state'] ?? '' ), WC()->countries->get_base_state() );
+		if ( null === $zone ) {
+			return;
+		}
+
+		$items = $this->package_items( $package );
+		if ( ! $items ) {
+			return;
+		}
+
+		$handling = (float) $this->get_option( 'handling_fee', 0 );
+		$services = (array) $this->get_option( 'services', array( 'ground', 'express' ) );
+		$quotes   = null;
+
+		if ( 'yes' === $this->get_option( 'live_rates', 'yes' ) ) {
+			$client = new CarrierClient( (string) getenv( 'CARRIER_API_URL' ), (string) getenv( 'CARRIER_API_KEY' ) );
+			$quotes = $client->rates(
+				array(
+					'country'  => (string) $dest['country'],
+					'state'    => (string) ( $dest['state'] ?? '' ),
+					'postcode' => (string) ( $dest['postcode'] ?? '' ),
+					'city'     => (string) ( $dest['city'] ?? '' ),
+				),
+				$items
+			);
+			if ( $quotes ) {
+				foreach ( $quotes as &$q ) {
+					$q['cost'] += $handling;
+				}
+				unset( $q );
+			}
+		}
+
+		$quotes = $quotes ?? ( new RateCalculator( $handling ) )->quote( $zone, $items );
+		$ship   = $this->ship_date();
+
+		foreach ( $quotes as $service => $quote ) {
