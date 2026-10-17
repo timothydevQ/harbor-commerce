@@ -112,3 +112,60 @@ class CarrierRateMethod extends \WC_Shipping_Method {
 		$ship   = $this->ship_date();
 
 		foreach ( $quotes as $service => $quote ) {
+			if ( ! in_array( $service, $services, true ) ) {
+				continue;
+			}
+			$eta = RateCalculator::estimated_delivery( $ship, (int) $quote['transit_days'] );
+			$this->add_rate(
+				array(
+					'id'        => $this->get_rate_id( $service ),
+					'label'     => sprintf(
+						/* translators: 1: service name, 2: delivery date */
+						__( '%1$s — arrives by %2$s', 'harbor-store-core' ),
+						'express' === $service ? __( 'Express', 'harbor-store-core' ) : __( 'Standard', 'harbor-store-core' ),
+						wp_date( 'D, M j', $eta->getTimestamp() )
+					),
+					'cost'      => $quote['cost'],
+					'package'   => $package,
+					'meta_data' => array(
+						'service'       => $service,
+						'transit_days'  => $quote['transit_days'],
+						'estimated_eta' => $eta->format( 'Y-m-d' ),
+					),
+				)
+			);
+		}
+	}
+
+	/**
+	 * @param array<string,mixed> $package
+	 * @return list<array{weight:float,length:float,width:float,height:float,qty:int}>
+	 */
+	private function package_items( array $package ): array {
+		$items = array();
+		foreach ( (array) ( $package['contents'] ?? array() ) as $line ) {
+			$product = $line['data'] ?? null;
+			if ( ! $product instanceof \WC_Product || ! $product->needs_shipping() ) {
+				continue;
+			}
+			$items[] = array(
+				'weight' => (float) wc_get_weight( (float) $product->get_weight(), 'lbs' ) ?: 1.0,
+				'length' => (float) wc_get_dimension( (float) $product->get_length(), 'in' ),
+				'width'  => (float) wc_get_dimension( (float) $product->get_width(), 'in' ),
+				'height' => (float) wc_get_dimension( (float) $product->get_height(), 'in' ),
+				'qty'    => (int) $line['quantity'],
+			);
+		}
+		return $items;
+	}
+
+	private function ship_date(): \DateTimeImmutable {
+		$now    = new \DateTimeImmutable( 'now', wp_timezone() );
+		$cutoff = (int) $this->get_option( 'cutoff_hour', 14 );
+		$date   = (int) $now->format( 'G' ) >= $cutoff ? $now->modify( '+1 day' ) : $now;
+		while ( (int) $date->format( 'N' ) >= 6 ) {
+			$date = $date->modify( '+1 day' );
+		}
+		return $date;
+	}
+}
