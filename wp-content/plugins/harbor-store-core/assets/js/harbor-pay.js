@@ -28,3 +28,33 @@
       card = {
         createToken: function () {
           const digits = (document.getElementById('harbor-sandbox-card').value || '').replace(/\D/g, '');
+          if (digits.length < 12) return Promise.resolve({ error: { message: cfg.i18n.cardRequired } });
+          return Promise.resolve({ token: { id: 'tok_sandbox_' + digits.slice(-4) + '_' + Date.now() } });
+        }
+      };
+    }
+  }
+
+  $(document.body).on('updated_checkout payment_method_selected', mount);
+
+  // Intercept submit only for Harbor Pay; tokenise, then let WooCommerce continue.
+  $('form.checkout').on('checkout_place_order_harbor_pay', function () {
+    const $form = $(this);
+    if ($('#harbor_pay_token').val()) return true;
+    if (!card) return true; // validate_fields() server-side will show the error
+
+    card.createToken().then(function (result) {
+      if (result.error) {
+        $(document.body).trigger('checkout_error', [result.error.message]);
+        $form.prepend('<div class="woocommerce-error" role="alert">' + $('<div>').text(result.error.message).html() + '</div>');
+        return;
+      }
+      $('#harbor_pay_token').val(result.token.id);
+      $form.trigger('submit');
+    });
+    return false;
+  });
+
+  // Tokens are single-use: clear after any error so a retry gets a fresh one.
+  $(document.body).on('checkout_error', function () { $('#harbor_pay_token').val(''); });
+})(jQuery);
