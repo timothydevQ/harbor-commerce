@@ -90,3 +90,49 @@ add_filter(
 // Lazy-load archive images below the first row; the first 3 load eagerly for LCP.
 add_filter(
 	'woocommerce_product_get_image',
+	static function ( string $html ): string {
+		static $i = 0;
+		if ( is_admin() || ! ( is_shop() || is_product_taxonomy() ) ) {
+			return $html;
+		}
+		++$i;
+		return $i <= 3 ? str_replace( 'loading="lazy"', 'loading="eager" fetchpriority="high"', $html ) : $html;
+	}
+);
+
+/* ---------- Cart ---------- */
+
+// Cross-sells after the cart table, limited to 3 to avoid choice overload.
+add_filter( 'woocommerce_cross_sells_total', static fn() => 3 );
+add_filter( 'woocommerce_cross_sells_columns', static fn() => 3 );
+
+// "Continue shopping" goes back to the last category viewed, not the shop root.
+add_filter(
+	'woocommerce_continue_shopping_redirect',
+	static function ( string $url ): string {
+		$ref = wp_get_referer();
+		return $ref && str_contains( $ref, home_url() ) ? $ref : $url;
+	}
+);
+
+/* ---------- Header cart count (AJAX fragment) ---------- */
+
+function harbor_cart_count_html(): string {
+	$count = WC()->cart ? WC()->cart->get_cart_contents_count() : 0;
+	return sprintf(
+		'<a class="harbor-cart-link" href="%1$s" aria-label="%2$s"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM6.2 6l.6 3H20l-1.6 7H8.1L5.3 3H2V1h4.9l.7 3H22v2Z"/></svg><span class="harbor-cart-count" %3$s>%4$d</span></a>',
+		esc_url( wc_get_cart_url() ),
+		/* translators: %d: item count */
+		esc_attr( sprintf( _n( 'Cart, %d item', 'Cart, %d items', $count, 'harbor-elementor' ), $count ) ),
+		$count ? '' : 'hidden',
+		(int) $count
+	);
+}
+add_shortcode( 'harbor_cart_link', 'harbor_cart_count_html' );
+add_filter(
+	'woocommerce_add_to_cart_fragments',
+	static function ( array $fragments ): array {
+		$fragments['a.harbor-cart-link'] = harbor_cart_count_html();
+		return $fragments;
+	}
+);
