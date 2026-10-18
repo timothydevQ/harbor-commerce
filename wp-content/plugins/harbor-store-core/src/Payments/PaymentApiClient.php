@@ -62,3 +62,35 @@ final class PaymentApiClient {
 				(string) ( $error['code'] ?? 'http_' . $code ),
 				$code >= 500 || 429 === $code
 			);
+		}
+
+		return $data;
+	}
+
+	/**
+	 * @param array<string,mixed> $params
+	 * @return array<string,mixed>
+	 */
+	public function create_payment_intent( array $params, string $idempotency_key ): array {
+		return $this->request( 'POST', 'payment_intents', $params, $idempotency_key );
+	}
+
+	/** @return array<string,mixed> */
+	public function retrieve_payment_intent( string $id ): array {
+		return $this->request( 'GET', 'payment_intents/' . rawurlencode( $id ) );
+	}
+
+	/** @return array<string,mixed> */
+	public function refund( string $intent_id, int $amount_minor, string $reason, string $idempotency_key ): array {
+		return $this->request(
+			'POST',
+			'refunds',
+			array(
+				'payment_intent' => $intent_id,
+				'amount'         => $amount_minor,
+				'reason'         => $reason,
+			),
+			$idempotency_key
+		);
+	}
+}
