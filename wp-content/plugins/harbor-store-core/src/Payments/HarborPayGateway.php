@@ -60,3 +60,65 @@ class HarborPayGateway extends \WC_Payment_Gateway {
 				'type'    => 'textarea',
 				'default' => __( 'Pay securely by card. Your details are encrypted and never stored on our servers.', 'harbor-store-core' ),
 			),
+			'testmode'        => array(
+				'title'   => __( 'Test mode', 'harbor-store-core' ),
+				'type'    => 'checkbox',
+				'label'   => __( 'Use sandbox keys', 'harbor-store-core' ),
+				'default' => 'yes',
+			),
+			'api_base'        => array(
+				'title'   => __( 'API base URL', 'harbor-store-core' ),
+				'type'    => 'text',
+				'default' => 'https://sandbox.harborpay.example/v1',
+			),
+			'test_secret_key' => array(
+				'title' => __( 'Test secret key', 'harbor-store-core' ),
+				'type'  => 'password',
+			),
+			'live_secret_key' => array(
+				'title' => __( 'Live secret key', 'harbor-store-core' ),
+				'type'  => 'password',
+			),
+			'publishable_key' => array(
+				'title' => __( 'Publishable key', 'harbor-store-core' ),
+				'type'  => 'text',
+			),
+		);
+	}
+
+	private function client(): PaymentApiClient {
+		$key = (string) $this->get_option( $this->testmode ? 'test_secret_key' : 'live_secret_key' );
+		return new PaymentApiClient( $this->api_base, $key );
+	}
+
+	public function is_available(): bool {
+		if ( ! parent::is_available() ) {
+			return false;
+		}
+		// Never offer live card payments over plain HTTP.
+		return $this->testmode || is_ssl();
+	}
+
+	public function enqueue_scripts(): void {
+		if ( ! is_checkout() || 'yes' !== $this->enabled ) {
+			return;
+		}
+		wp_enqueue_script(
+			'harbor-pay',
+			HARBOR_CORE_URL . 'assets/js/harbor-pay.js',
+			array( 'jquery', 'wc-checkout' ),
+			HARBOR_CORE_VERSION,
+			array( 'in_footer' => true, 'strategy' => 'defer' )
+		);
+		wp_localize_script(
+			'harbor-pay',
+			'HarborPay',
+			array(
+				'publishableKey' => (string) $this->get_option( 'publishable_key' ),
+				'testmode'       => $this->testmode,
+				'i18n'           => array(
+					'cardRequired' => __( 'Please enter your card details.', 'harbor-store-core' ),
+				),
+			)
+		);
+	}
