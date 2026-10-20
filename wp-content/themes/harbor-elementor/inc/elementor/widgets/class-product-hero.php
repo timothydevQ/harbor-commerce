@@ -84,3 +84,46 @@ class Product_Hero extends Widget_Base {
 		$product = ! empty( $s['product_id'] ) ? wc_get_product( (int) $s['product_id'] ) : null;
 		if ( ! $product ) {
 			if ( \Elementor\Plugin::$instance->editor->is_edit_mode() ) {
+				echo '<p>' . esc_html__( 'Choose a product.', 'harbor-elementor' ) . '</p>';
+			}
+			return;
+		}
+		$bullets = array_filter( array_map( 'trim', explode( "\n", (string) $s['bullets'] ) ) );
+		?>
+		<section class="harbor-hero harbor-hero--img-<?php echo esc_attr( $s['image_side'] ); ?>">
+			<div class="harbor-hero__media">
+				<?php echo wp_kses_post( $product->get_image( 'woocommerce_single', array( 'loading' => 'eager', 'fetchpriority' => 'high' ) ) ); ?>
+			</div>
+			<div class="harbor-hero__body">
+				<?php if ( $s['eyebrow'] ) : ?>
+					<p class="harbor-hero__eyebrow"><?php echo esc_html( $s['eyebrow'] ); ?></p>
+				<?php endif; ?>
+				<h2 class="harbor-hero__title"><?php echo esc_html( $s['headline'] ?: $product->get_name() ); ?></h2>
+				<?php if ( $product->get_review_count() ) : ?>
+					<?php echo wc_get_rating_html( $product->get_average_rating(), $product->get_rating_count() ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+				<?php endif; ?>
+				<p class="harbor-hero__price"><?php echo wp_kses_post( $product->get_price_html() ); ?></p>
+				<?php if ( $bullets ) : ?>
+					<ul class="harbor-hero__bullets">
+						<?php foreach ( $bullets as $b ) : ?>
+							<li><?php echo esc_html( $b ); ?></li>
+						<?php endforeach; ?>
+					</ul>
+				<?php endif; ?>
+				<?php if ( $product->is_type( 'simple' ) && $product->is_purchasable() && $product->is_in_stock() ) : ?>
+					<a href="<?php echo esc_url( $product->add_to_cart_url() ); ?>"
+						data-quantity="1"
+						data-product_id="<?php echo esc_attr( (string) $product->get_id() ); ?>"
+						data-product_sku="<?php echo esc_attr( $product->get_sku() ); ?>"
+						data-price="<?php echo esc_attr( (string) wc_get_price_to_display( $product ) ); ?>"
+						aria-label="<?php echo esc_attr( $product->add_to_cart_description() ); ?>"
+						class="button alt add_to_cart_button ajax_add_to_cart"
+						rel="nofollow"><?php echo esc_html( $product->add_to_cart_text() ); ?></a>
+				<?php else : ?>
+					<a class="button alt" href="<?php echo esc_url( $product->get_permalink() ); ?>"><?php esc_html_e( 'Shop now', 'harbor-elementor' ); ?></a>
+				<?php endif; ?>
+			</div>
+		</section>
+		<?php
+	}
+}
