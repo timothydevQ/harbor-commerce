@@ -41,3 +41,46 @@ class Product_Hero extends Widget_Base {
 		$out = array();
 		foreach ( $ids as $id ) {
 			$out[ $id ] = get_the_title( $id );
+		}
+		return $out;
+	}
+
+	protected function register_controls(): void {
+		$this->start_controls_section( 'content', array( 'label' => __( 'Product', 'harbor-elementor' ) ) );
+		$this->add_control( 'product_id', array(
+			'label'   => __( 'Product', 'harbor-elementor' ),
+			'type'    => Controls_Manager::SELECT2,
+			'options' => $this->product_options(),
+		) );
+		$this->add_control( 'eyebrow', array(
+			'label'   => __( 'Eyebrow', 'harbor-elementor' ),
+			'type'    => Controls_Manager::TEXT,
+			'default' => __( 'New this season', 'harbor-elementor' ),
+		) );
+		$this->add_control( 'headline', array(
+			'label'       => __( 'Headline override', 'harbor-elementor' ),
+			'type'        => Controls_Manager::TEXT,
+			'description' => __( 'Leave empty to use the product name.', 'harbor-elementor' ),
+		) );
+		$this->add_control( 'bullets', array(
+			'label'       => __( 'Key benefits (one per line)', 'harbor-elementor' ),
+			'type'        => Controls_Manager::TEXTAREA,
+			'default'     => "Weatherproof shell\nLifetime warranty\nFits a 16\" laptop",
+		) );
+		$this->add_control( 'image_side', array(
+			'label'   => __( 'Image side', 'harbor-elementor' ),
+			'type'    => Controls_Manager::CHOOSE,
+			'options' => array(
+				'left'  => array( 'title' => __( 'Left', 'harbor-elementor' ), 'icon' => 'eicon-h-align-left' ),
+				'right' => array( 'title' => __( 'Right', 'harbor-elementor' ), 'icon' => 'eicon-h-align-right' ),
+			),
+			'default' => 'right',
+		) );
+		$this->end_controls_section();
+	}
+
+	protected function render(): void {
+		$s       = $this->get_settings_for_display();
+		$product = ! empty( $s['product_id'] ) ? wc_get_product( (int) $s['product_id'] ) : null;
+		if ( ! $product ) {
+			if ( \Elementor\Plugin::$instance->editor->is_edit_mode() ) {
