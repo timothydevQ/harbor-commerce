@@ -71,3 +71,40 @@ final class FieldOptimizer {
 					$field['label']    = ( $field['label'] ?? 'Phone' );
 					$field['description'] = 'For delivery updates only.';
 				}
+				if ( 'postcode' === $suffix ) {
+					$field['custom_attributes'] = array_merge( $field['custom_attributes'] ?? array(), array( 'inputmode' => 'text' ) );
+				}
+				if ( 'email' === $suffix ) {
+					$field['type']              = 'email';
+					$field['custom_attributes'] = array_merge( $field['custom_attributes'] ?? array(), array( 'inputmode' => 'email' ) );
+				}
+			}
+			unset( $field );
+		}
+
+		// Priorities drive render order in WooCommerce.
+		foreach ( self::BILLING_ORDER as $i => $key ) {
+			if ( isset( $fields['billing'][ $key ] ) ) {
+				$fields['billing'][ $key ]['priority'] = ( $i + 1 ) * 10;
+			}
+		}
+
+		// First + last name share a row.
+		if ( isset( $fields['billing']['billing_first_name'], $fields['billing']['billing_last_name'] ) ) {
+			$fields['billing']['billing_first_name']['class'] = array( 'form-row-first' );
+			$fields['billing']['billing_last_name']['class']  = array( 'form-row-last' );
+		}
+		if ( isset( $fields['billing']['billing_email'] ) ) {
+			$fields['billing']['billing_email']['class'] = array( 'form-row-wide' );
+		}
+
+		// Order notes are rarely used and add visual weight.
+		if ( isset( $fields['order']['order_comments'] ) ) {
+			$fields['order']['order_comments']['label']       = 'Delivery notes (optional)';
+			$fields['order']['order_comments']['placeholder'] = 'Gate code, leave at side door, etc.';
+			$fields['order']['order_comments']['class']       = array( 'form-row-wide', 'harbor-collapsible' );
+		}
+
+		return $fields;
+	}
+}
