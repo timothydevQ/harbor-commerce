@@ -82,3 +82,45 @@ final class OrderBump {
 			</label>
 			<p class="harbor-bump__desc"><?php echo esc_html( wp_strip_all_tags( $product->get_short_description() ) ); ?></p>
 		</div>
+		<?php
+	}
+
+	public function sync( string $post_data ): void {
+		parse_str( $post_data, $data );
+		$want    = ! empty( $data['harbor_order_bump'] );
+		$key     = $this->bump_key_in_cart();
+		$product = $this->product();
+
+		if ( $want && ! $key && $product ) {
+			WC()->cart->add_to_cart( $product->get_id(), 1, 0, array(), array( self::FLAG => true ) );
+		} elseif ( ! $want && $key ) {
+			WC()->cart->remove_cart_item( $key );
+		}
+	}
+
+	public function apply_discount( \WC_Cart $cart ): void {
+		if ( is_admin() && ! wp_doing_ajax() ) {
+			return;
+		}
+		foreach ( $cart->get_cart() as $item ) {
+			if ( ! empty( $item[ self::FLAG ] ) && $item['data'] instanceof \WC_Product ) {
+				$parent = wc_get_product( $item['product_id'] );
+				if ( $parent ) {
+					$item['data']->set_price( $this->discounted_price( $parent ) );
+				}
+			}
+		}
+	}
+
+	/** @param array<string,mixed> $item */
+	public function label( string $name, array $item ): string {
+		return empty( $item[ self::FLAG ] ) ? $name : $name . ' <small class="harbor-bump-tag">' . esc_html__( 'Checkout offer', 'harbor-store-core' ) . '</small>';
+	}
+
+	/** Mark bump lines on the order so bump take-rate can be reported. */
+	public function tag_line_item( \WC_Order_Item_Product $item, string $key, array $values ): void {
+		if ( ! empty( $values[ self::FLAG ] ) ) {
+			$item->add_meta_data( '_harbor_order_bump', 'yes', true );
+		}
+	}
+}
