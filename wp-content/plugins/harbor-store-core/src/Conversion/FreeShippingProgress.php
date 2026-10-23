@@ -22,3 +22,28 @@ final class FreeShippingProgress {
 				'remaining' => 0.0,
 				'percent'   => 0,
 				'stage'     => 'off',
+			);
+		}
+
+		$subtotal  = max( 0.0, $subtotal );
+		$remaining = max( 0.0, round( $this->threshold - $subtotal, 2 ) );
+		$percent   = (int) min( 100, floor( ( $subtotal / $this->threshold ) * 100 ) );
+		$qualified = $remaining <= 0.0;
+
+		// Stage drives copy + colour: "close" is the nudge window that most lifts AOV.
+		$stage = match ( true ) {
+			$qualified       => 'qualified',
+			$percent >= 70   => 'close',
+			$subtotal > 0    => 'started',
+			default          => 'empty',
+		};
+
+		return array(
+			'enabled'   => true,
+			'qualified' => $qualified,
+			'remaining' => $remaining,
+			'percent'   => $percent,
+			'stage'     => $stage,
+		);
+	}
+}
