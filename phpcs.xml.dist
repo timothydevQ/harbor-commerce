@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<ruleset name="Harbor">
+    <description>WordPress Coding Standards + PHP compatibility for the Harbor plugin and theme.</description>
+
+    <file>wp-content/plugins/harbor-store-core</file>
+    <file>wp-content/themes/harbor-elementor</file>
+    <exclude-pattern>*/node_modules/*</exclude-pattern>
+    <exclude-pattern>*/dist/*</exclude-pattern>
+
+    <arg name="extensions" value="php"/>
+    <arg name="colors"/>
+    <arg value="sp"/>
+
+    <config name="testVersion" value="8.1-"/>
+    <config name="minimum_wp_version" value="6.4"/>
+
