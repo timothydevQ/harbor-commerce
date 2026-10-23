@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  php:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ["8.1", "8.3"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer:v2
+          coverage: none
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ hashFiles('composer.lock') }}
+      - run: composer install --no-interaction --prefer-dist
+      - name: PHP syntax
+        run: composer lint
+      - name: Coding standards (WordPress + PHPCompatibility)
+        run: vendor/bin/phpcs --report=summary
+      - name: Unit tests
+        run: vendor/bin/phpunit --testdox
+
+  theme-assets:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: wp-content/themes/harbor-elementor
+    steps:
+      - uses: actions/checkout@v4
