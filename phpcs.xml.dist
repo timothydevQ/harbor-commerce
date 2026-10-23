@@ -14,3 +14,20 @@
     <config name="testVersion" value="8.1-"/>
     <config name="minimum_wp_version" value="6.4"/>
 
+    <rule ref="WordPress-Extra">
+        <!-- PSR-4 class files (src/Foo/Bar.php) instead of class-bar.php in the plugin. -->
+        <exclude name="WordPress.Files.FileName"/>
+        <!-- Typed properties/short closures are fine on PHP 8.1. -->
+        <exclude name="Universal.Arrays.DisallowShortArraySyntax"/>
+    </rule>
+    <rule ref="WordPress.Security"/>
+    <rule ref="WordPress.WP.I18n">
+        <properties>
+            <property name="text_domain" type="array">
+                <element value="harbor-store-core"/>
+                <element value="harbor-elementor"/>
+            </property>
+        </properties>
+    </rule>
+    <rule ref="PHPCompatibilityWP"/>
+</ruleset>
