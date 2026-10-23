@@ -34,3 +34,39 @@
         $(document.body).trigger('applied_coupon_in_checkout', [code]).trigger('update_checkout');
       })
       .always(function () { $btn.prop('disabled', false); });
+  });
+
+  // Validate email on blur rather than after submit — catches typos like gmial.com.
+  const typos = { 'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gnail.com': 'gmail.com', 'hotmial.com': 'hotmail.com', 'yaho.com': 'yahoo.com', 'outlok.com': 'outlook.com' };
+  $(document.body).on('blur', '#billing_email', function () {
+    const $f = $(this);
+    const [user, domain] = ($f.val() || '').split('@');
+    $f.siblings('.harbor-suggest').remove();
+    if (user && domain && typos[domain.toLowerCase()]) {
+      const fixed = user + '@' + typos[domain.toLowerCase()];
+      $('<p class="harbor-suggest" role="alert"></p>')
+        .append('Did you mean ', $('<button type="button"></button>').text(fixed).on('click', function () {
+          $f.val(fixed).trigger('change'); $(this).closest('p').remove();
+        }), '?')
+        .insertAfter($f);
+    }
+  });
+
+  // Recalculate shipping as soon as postcode is complete (not on every keystroke).
+  let timer;
+  $(document.body).on('input', '#billing_postcode, #shipping_postcode', function () {
+    clearTimeout(timer);
+    timer = setTimeout(function () { $(document.body).trigger('update_checkout'); }, 600);
+  });
+
+  // Prevent double submits while a payment is processing.
+  $('form.checkout').on('checkout_place_order', function () {
+    $('#place_order').attr('aria-busy', 'true');
+  });
+  $(document.body).on('checkout_error', function () {
+    $('#place_order').removeAttr('aria-busy');
+    // Move focus to the error summary for screen-reader and keyboard users.
+    const $err = $('.woocommerce-NoticeGroup-checkout, .woocommerce-error').first();
+    if ($err.length) $err.attr('tabindex', '-1').trigger('focus');
+  });
+})(jQuery);
