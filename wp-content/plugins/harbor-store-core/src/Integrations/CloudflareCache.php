@@ -37,3 +37,42 @@ final class CloudflareCache {
 		return defined( 'HARBOR_CF_ZONE_ID' ) && HARBOR_CF_ZONE_ID && defined( 'HARBOR_CF_API_TOKEN' ) && HARBOR_CF_API_TOKEN;
 	}
 
+	public function queue_product_object( \WC_Product $product ): void {
+		$this->queue_product( $product->get_parent_id() ?: $product->get_id() );
+	}
+
+	public function queue_product( int $product_id ): void {
+		$product = wc_get_product( $product_id );
+		if ( ! $product ) {
+			return;
+		}
+		if ( $product->get_parent_id() ) {
+			$product_id = $product->get_parent_id();
+		}
+		$urls = array( get_permalink( $product_id ), home_url( '/' ), wc_get_page_permalink( 'shop' ) );
+		foreach ( wp_get_post_terms( $product_id, 'product_cat', array( 'fields' => 'ids' ) ) as $term_id ) {
+			$link = get_term_link( (int) $term_id, 'product_cat' );
+			if ( ! is_wp_error( $link ) ) {
+				$urls[] = $link;
+			}
+		}
+		foreach ( array_filter( $urls ) as $url ) {
+			$this->queue[ $url ] = true;
+		}
+	}
+
+	/** Collapse all changes in this request into async jobs. */
+	public function dispatch(): void {
+		if ( ! $this->queue || ! function_exists( 'as_enqueue_async_action' ) ) {
+			return;
+		}
+		foreach ( array_chunk( array_keys( $this->queue ), self::MAX_PER_CALL ) as $chunk ) {
+			as_enqueue_async_action( self::HOOK, array( 'urls' => $chunk ), 'harbor' );
+		}
+		$this->queue = array();
+	}
+
+	/**
+	 * @param list<string> $urls
+	 * @return bool
+	 */
