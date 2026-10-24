@@ -76,3 +76,43 @@ final class CloudflareCache {
 	 * @param list<string> $urls
 	 * @return bool
 	 */
+	public static function purge( array $urls ): bool {
+		if ( ! self::configured() || ! $urls ) {
+			return false;
+		}
+		$response = wp_remote_post(
+			sprintf( 'https://api.cloudflare.com/client/v4/zones/%s/purge_cache', rawurlencode( HARBOR_CF_ZONE_ID ) ),
+			array(
+				'timeout' => 15,
+				'headers' => array(
+					'Authorization' => 'Bearer ' . HARBOR_CF_API_TOKEN,
+					'Content-Type'  => 'application/json',
+				),
+				'body'    => wp_json_encode( array( 'files' => array_values( $urls ) ) ),
+			)
+		);
+		$ok = ! is_wp_error( $response ) && 200 === (int) wp_remote_retrieve_response_code( $response );
+		if ( ! $ok ) {
+			wc_get_logger()->error( 'Cloudflare purge failed: ' . ( is_wp_error( $response ) ? $response->get_error_message() : wp_remote_retrieve_body( $response ) ), array( 'source' => 'harbor-cloudflare' ) );
+			// Throwing makes Action Scheduler mark the job failed so it's visible in Tools → Scheduled Actions.
+			throw new \RuntimeException( 'Cloudflare purge failed' );
+		}
+		return true;
+	}
+
+	/** Full purge — used by `wp harbor purge-cache --all` after deploys. */
+	public static function purge_everything(): bool {
+		if ( ! self::configured() ) {
+			return false;
+		}
+		$response = wp_remote_post(
+			sprintf( 'https://api.cloudflare.com/client/v4/zones/%s/purge_cache', rawurlencode( HARBOR_CF_ZONE_ID ) ),
+			array(
+				'timeout' => 15,
+				'headers' => array( 'Authorization' => 'Bearer ' . HARBOR_CF_API_TOKEN, 'Content-Type' => 'application/json' ),
+				'body'    => wp_json_encode( array( 'purge_everything' => true ) ),
+			)
+		);
+		return ! is_wp_error( $response ) && 200 === (int) wp_remote_retrieve_response_code( $response );
+	}
+}
