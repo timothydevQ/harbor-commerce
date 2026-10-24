@@ -43,3 +43,48 @@ final class FunnelTracker {
 	}
 
 	/** @return array<string,mixed> */
+	public static function item( \WC_Product $product, int $qty = 1, ?float $price = null ): array {
+		$cats = wp_get_post_terms( $product->get_parent_id() ?: $product->get_id(), 'product_cat', array( 'fields' => 'names' ) );
+		return array_filter(
+			array(
+				'item_id'       => $product->get_sku() ?: (string) $product->get_id(),
+				'item_name'     => $product->get_name(),
+				'item_category' => is_array( $cats ) ? ( $cats[0] ?? null ) : null,
+				'item_variant'  => $product->is_type( 'variation' ) ? wc_get_formatted_variation( $product, true, false ) : null,
+				'price'         => round( $price ?? (float) wc_get_price_to_display( $product ), 2 ),
+				'quantity'      => $qty,
+			),
+			static fn( $v ) => null !== $v
+		);
+	}
+
+	/** @return list<array<string,mixed>> */
+	private function cart_items(): array {
+		$items = array();
+		foreach ( WC()->cart ? WC()->cart->get_cart() : array() as $line ) {
+			$items[] = self::item( $line['data'], (int) $line['quantity'] );
+		}
+		return $items;
+	}
+
+	private function push( string $event, array $params ): void {
+		$this->events[] = array( 'event' => $event, 'ecommerce' => array( 'currency' => get_woocommerce_currency() ) + $params );
+	}
+
+	public function view_item(): void {
+		global $product;
+		if ( $product instanceof \WC_Product ) {
+			$this->push( 'view_item', array( 'value' => (float) wc_get_price_to_display( $product ), 'items' => array( self::item( $product ) ) ) );
+		}
+	}
+
+	public function view_cart(): void {
+		$this->push( 'view_cart', array( 'value' => (float) WC()->cart->get_cart_contents_total(), 'items' => $this->cart_items() ) );
+	}
+
+	public function begin_checkout(): void {
+		$this->push( 'begin_checkout', array( 'value' => (float) WC()->cart->get_total( 'edit' ), 'items' => $this->cart_items() ) );
+	}
+
+	public function purchase( int $order_id ): void {
+		$order = wc_get_order( $order_id );
