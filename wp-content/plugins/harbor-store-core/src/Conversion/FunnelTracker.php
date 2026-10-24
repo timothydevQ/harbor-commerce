@@ -88,3 +88,49 @@ final class FunnelTracker {
 
 	public function purchase( int $order_id ): void {
 		$order = wc_get_order( $order_id );
+		if ( ! $order || $order->get_meta( '_harbor_ga4_sent' ) ) {
+			return;
+		}
+		$items = array();
+		foreach ( $order->get_items() as $line ) {
+			/** @var \WC_Order_Item_Product $line */
+			$product = $line->get_product();
+			if ( $product ) {
+				$items[] = self::item( $product, (int) $line->get_quantity(), (float) $order->get_item_subtotal( $line, false, true ) );
+			}
+		}
+		$this->push(
+			'purchase',
+			array(
+				'transaction_id' => $order->get_order_number(),
+				'value'          => (float) $order->get_total(),
+				'tax'            => (float) $order->get_total_tax(),
+				'shipping'       => (float) $order->get_shipping_total(),
+				'coupon'         => implode( ',', $order->get_coupon_codes() ),
+				'items'          => $items,
+			)
+		);
+		$order->update_meta_data( '_harbor_ga4_sent', time() );
+		$order->save();
+	}
+
+	public function flush(): void {
+		if ( ! $this->events ) {
+			return;
+		}
+		echo '<script>';
+		foreach ( $this->events as $e ) {
+			echo 'dataLayer.push({ecommerce:null});dataLayer.push(' . wp_json_encode( $e ) . ');';
+		}
+		echo "</script>\n";
+	}
+
+	/** Client-side events that need user interaction (AJAX add-to-cart, shipping selection). */
+	public function script(): void {
+		if ( ! function_exists( 'is_woocommerce' ) ) {
+			return;
+		}
+		wp_enqueue_script( 'harbor-funnel', HARBOR_CORE_URL . 'assets/js/funnel.js', array( 'jquery' ), HARBOR_CORE_VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
+		wp_localize_script( 'harbor-funnel', 'HarborFunnel', array( 'currency' => get_woocommerce_currency() ) );
+	}
+}
