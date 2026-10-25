@@ -81,3 +81,45 @@ final class Commands {
 	 *
 	 * @subcommand purge-cache
 	 * @param list<string>         $args
+	 * @param array<string,string> $assoc
+	 */
+	public function purge_cache( array $args, array $assoc ): void {
+		if ( ! CloudflareCache::configured() ) {
+			\WP_CLI::error( 'Set CF_ZONE_ID and CF_API_TOKEN.' );
+		}
+		$ok = isset( $assoc['all'] ) ? CloudflareCache::purge_everything() : CloudflareCache::purge( $args ?: array( home_url( '/' ) ) );
+		$ok ? \WP_CLI::success( 'Cloudflare cache purged.' ) : \WP_CLI::error( 'Purge failed.' );
+	}
+
+	/**
+	 * Quote table shipping rates.
+	 *
+	 * ## OPTIONS
+	 * --zone=<zone>
+	 * : local | domestic | canada
+	 *
+	 * --weight=<lb>
+	 * : Parcel weight in pounds.
+	 *
+	 * [--dims=<LxWxH>]
+	 * : Inches, e.g. 18x11x7.
+	 *
+	 * ## EXAMPLES
+	 *     wp harbor quote --zone=domestic --weight=3.1 --dims=24x13x10
+	 *
+	 * @param list<string>         $args
+	 * @param array<string,string> $assoc
+	 */
+	public function quote( array $args, array $assoc ): void {
+		[ $l, $w, $h ] = array_map( 'floatval', array_pad( explode( 'x', $assoc['dims'] ?? '0x0x0' ), 3, 0 ) );
+		$quotes        = ( new RateCalculator() )->quote(
+			$assoc['zone'],
+			array( array( 'weight' => (float) $assoc['weight'], 'length' => $l, 'width' => $w, 'height' => $h, 'qty' => 1 ) )
+		);
+		$rows = array();
+		foreach ( $quotes as $service => $q ) {
+			$rows[] = array( 'service' => $service ) + $q;
+		}
+		\WP_CLI\Utils\format_items( 'table', $rows, array( 'service', 'cost', 'transit_days', 'parcels' ) );
+	}
+}
