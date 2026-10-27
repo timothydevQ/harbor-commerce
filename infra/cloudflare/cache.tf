@@ -32,3 +32,38 @@ resource "cloudflare_ruleset" "cache" {
       browser_ttl {
         mode    = "override_origin"
         default = 31536000
+      }
+    }
+    enabled = true
+  }
+
+  # 3. Everything else (home, shop, categories, product pages, blog) for anonymous visitors.
+  rules {
+    description = "Anonymous HTML: edge cache"
+    expression  = "(http.request.method eq \"GET\") and not (${local.bypass_expression})"
+    action      = "set_cache_settings"
+    action_parameters {
+      cache = true
+      edge_ttl {
+        mode    = "override_origin"
+        default = var.edge_html_ttl
+      }
+      browser_ttl {
+        mode = "bypass" # browsers revalidate; the edge does the caching
+      }
+      serve_stale {
+        disable_stale_while_updating = false
+      }
+      cache_key {
+        ignore_query_strings_order = true
+        custom_key {
+          # Marketing params don't change the page — strip them from the key for a far higher hit rate.
+          query_string {
+            exclude = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "gclid", "fbclid", "msclkid"]
+          }
+        }
+      }
+    }
+    enabled = true
+  }
+}
