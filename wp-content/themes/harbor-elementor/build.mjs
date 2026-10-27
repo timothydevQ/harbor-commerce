@@ -21,3 +21,27 @@ const manifestPlugin = {
       writeFileSync('dist/manifest.json', JSON.stringify(manifest, null, 2));
       console.log('manifest:', manifest);
     });
+  },
+};
+
+const options = {
+  entryPoints: ['src/js/main.js', 'src/css/main.css'],
+  outbase: 'src',
+  outdir: 'dist',
+  entryNames: '[dir]/[name].[hash]',
+  bundle: true,
+  minify: !watch,
+  sourcemap: watch ? 'inline' : false,
+  target: ['es2020', 'safari14'],
+  metafile: true,
+  external: ['../../assets/*'],
+  logLevel: 'info',
+  plugins: [manifestPlugin],
+};
+
+if (watch) {
+  const ctx = await esbuild.context({ ...options, entryNames: '[dir]/[name]' });
+  await ctx.watch();
+} else {
+  await esbuild.build(options);
+}
