@@ -1,0 +1,16 @@
+{
+  "name": "harbor-elementor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Front-end build for the Harbor Elementor child theme",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "size": "node build.mjs && du -h dist/js/* dist/css/*"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  },
+  "browserslist": ["> 0.5%", "last 2 versions", "not dead"]
+}
