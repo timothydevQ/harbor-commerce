@@ -1,0 +1,39 @@
+/* =========================================================================
+   Harbor & Pine — design tokens + WooCommerce/Elementor component styles
+   Elementor Global Colors/Fonts map onto these tokens (see docs/elementor.md).
+   ========================================================================= */
+
+@font-face {
+  font-family: "Inter";
+  src: url("../../assets/fonts/inter-var.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --harbor-ink: #1b2420;
+  --harbor-muted: #5b6660;
+  --harbor-bg: #fbfaf7;
+  --harbor-surface: #ffffff;
+  --harbor-accent: #2f5d50;          /* Pine — 7.4:1 on white, AA for small text */
+  --harbor-accent-ink: #ffffff;
+  --harbor-accent-soft: #e6efe9;
+  --harbor-sale: #a3361f;
+  --harbor-warn: #b45309;
+  --harbor-border: #dcdfe3;
+  --harbor-radius: 10px;
+  --harbor-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 8px 24px rgb(0 0 0 / .06);
+  --harbor-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --harbor-space: clamp(1rem, 2vw, 1.5rem);
+}
+
+body { font-family: var(--harbor-font); color: var(--harbor-ink); background: var(--harbor-bg); -webkit-font-smoothing: antialiased; }
+a { color: var(--harbor-accent); }
+:focus-visible { outline: 3px solid var(--harbor-accent); outline-offset: 2px; }
+
+/* Announcement bar */
+.harbor-announce { background: var(--harbor-accent); color: var(--harbor-accent-ink); text-align: center; font-size: .85rem; padding: .5rem 1rem; }
+.harbor-announce .amount { color: inherit; font-weight: 700; }
+
+/* Buttons — one primary style everywhere (Woo + Elementor) */
+.woocommerce .button.alt,
