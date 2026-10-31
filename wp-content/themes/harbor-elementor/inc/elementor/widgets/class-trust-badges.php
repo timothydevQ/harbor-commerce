@@ -67,3 +67,38 @@ class Trust_Badges extends Widget_Base {
 		) );
 
 		$this->add_responsive_control( 'columns', array(
+			'label'          => __( 'Columns', 'harbor-elementor' ),
+			'type'           => Controls_Manager::SELECT,
+			'options'        => array( '1' => '1', '2' => '2', '3' => '3', '4' => '4' ),
+			'default'        => '3',
+			'tablet_default' => '3',
+			'mobile_default' => '1',
+			'selectors'      => array( '{{WRAPPER}} .harbor-badges' => 'grid-template-columns: repeat({{VALUE}}, minmax(0, 1fr));' ),
+		) );
+		$this->end_controls_section();
+
+		$this->start_controls_section( 'style', array( 'label' => __( 'Style', 'harbor-elementor' ), 'tab' => Controls_Manager::TAB_STYLE ) );
+		$this->add_control( 'icon_color', array(
+			'label'     => __( 'Icon colour', 'harbor-elementor' ),
+			'type'      => Controls_Manager::COLOR,
+			'selectors' => array( '{{WRAPPER}} .harbor-badge__icon' => 'color: {{VALUE}}; fill: {{VALUE}};' ),
+		) );
+		$this->add_group_control( Group_Control_Typography::get_type(), array( 'name' => 'title_typo', 'selector' => '{{WRAPPER}} .harbor-badge__title' ) );
+		$this->end_controls_section();
+	}
+
+	protected function render(): void {
+		$s = $this->get_settings_for_display();
+		echo '<ul class="harbor-badges">';
+		foreach ( (array) $s['badges'] as $badge ) {
+			echo '<li class="harbor-badge"><span class="harbor-badge__icon" aria-hidden="true">';
+			\Elementor\Icons_Manager::render_icon( $badge['icon'], array( 'aria-hidden' => 'true' ) );
+			echo '</span><span><strong class="harbor-badge__title">' . esc_html( $badge['title'] ) . '</strong>';
+			if ( ! empty( $badge['text'] ) ) {
+				echo '<span class="harbor-badge__text">' . esc_html( $badge['text'] ) . '</span>';
+			}
+			echo '</span></li>';
+		}
+		echo '</ul>';
+	}
+}
