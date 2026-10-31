@@ -36,3 +36,42 @@ resource "cloudflare_ruleset" "waf_custom" {
 
   rules {
     description = "Challenge obvious bots hitting checkout (card testing)"
+    expression  = "(http.request.uri.query contains \"wc-ajax=checkout\" or starts_with(http.request.uri.path, \"/wp-json/wc/store/v1/checkout\")) and cf.client.bot eq false and cf.threat_score gt 10"
+    action      = "managed_challenge"
+    enabled     = true
+  }
+}
+
+# Plan limits: Free = 1 rule, 10s period; Pro = 2 rules, up to 60s; Business+ = more. Adjust period/count to your plan.
+resource "cloudflare_ruleset" "rate_limit" {
+  zone_id = local.zone_id
+  name    = "Harbor rate limits"
+  kind    = "zone"
+  phase   = "http_ratelimit"
+
+  rules {
+    description = "Login brute force"
+    expression  = "(http.request.uri.path eq \"/wp-login.php\" or http.request.uri.path eq \"/my-account/\") and http.request.method eq \"POST\""
+    action      = "block"
+    ratelimit {
+      characteristics     = ["ip.src", "cf.colo.id"]
+      period              = 60
+      requests_per_period = 5
+      mitigation_timeout  = 600
+    }
+    enabled = true
+  }
+
+  rules {
+    description = "Card-testing: checkout submissions per IP"
+    expression  = "(http.request.uri.query contains \"wc-ajax=checkout\" or starts_with(http.request.uri.path, \"/wp-json/wc/store/v1/checkout\")) and http.request.method eq \"POST\""
+    action      = "managed_challenge"
+    ratelimit {
+      characteristics     = ["ip.src", "cf.colo.id"]
+      period              = 60
+      requests_per_period = 6
+      mitigation_timeout  = 600
+    }
+    enabled = true
+  }
+}
