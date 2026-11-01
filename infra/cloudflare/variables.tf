@@ -22,3 +22,27 @@ variable "staging_ip" {
 
 variable "mail_mx" {
   description = "MX records for email (e.g. Google Workspace / Microsoft 365)."
+  type = list(object({
+    host     = string
+    priority = number
+  }))
+  default = []
+}
+
+variable "spf" {
+  description = "SPF TXT value. Include your email provider and transactional mail (WooCommerce emails) senders."
+  type        = string
+  default     = "v=spf1 include:_spf.google.com include:sendgrid.net ~all"
+}
+
+variable "edge_html_ttl" {
+  description = "Seconds to cache anonymous HTML at the edge. Product pages are purged on change by the plugin."
+  type        = number
+  default     = 14400
+}
+
+variable "admin_allow_countries" {
+  description = "Countries allowed to reach wp-admin/wp-login without a challenge."
+  type        = list(string)
+  default     = ["US", "CA"]
+}
