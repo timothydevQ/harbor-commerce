@@ -38,3 +38,44 @@ jobs:
         working-directory: wp-content/themes/harbor-elementor
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: wp-content/themes/harbor-elementor/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - name: Bundle budget (JS ≤ 15 KB, CSS ≤ 30 KB)
+        run: |
+          js=$(stat -c%s dist/js/*.js); css=$(stat -c%s dist/css/*.css)
+          echo "js=${js}B css=${css}B"
+          [ "$js" -le 15360 ] && [ "$css" -le 30720 ]
+
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/cloudflare
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false
+      - run: terraform validate
+
+  e2e:
+    # Boots the full Docker stack, provisions WooCommerce and walks the purchase funnel.
+    runs-on: ubuntu-latest
+    needs: [php, theme-assets]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: "8.3", tools: "composer:v2" }
+      - run: cp .env.example .env && composer install --no-dev --no-interaction
+      - run: cd wp-content/themes/harbor-elementor && npm ci && npm run build
+      - run: docker compose up -d --build && sleep 20
+      - run: docker compose run --rm cli bash /scripts/provision.sh
+      - run: docker compose run --rm cli wp harbor audit || true
+      - run: bash tests/smoke/storefront.sh http://localhost:8080
+      - if: failure()
+        run: docker compose logs --tail=200
