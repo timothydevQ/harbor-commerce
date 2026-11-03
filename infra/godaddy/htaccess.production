@@ -1,0 +1,26 @@
+# .htaccess for GoDaddy cPanel (Apache/LiteSpeed). Merge above the "# BEGIN WordPress" block.
+
+# --- Only accept web traffic via Cloudflare (origin lockdown) -----------------
+# Prevents attackers bypassing the WAF by hitting the GoDaddy IP directly and
+# makes CF-Connecting-IP trustworthy. Keep in sync with https://www.cloudflare.com/ips/
+# (uncomment once DNS is proxied; GoDaddy's own monitoring may need its IPs added).
+#<IfModule mod_authz_core.c>
+#  <RequireAny>
+#    Require ip 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18
+#    Require ip 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13
+#    Require ip 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22
+#  </RequireAny>
+#</IfModule>
+
+# --- Hardening ----------------------------------------------------------------
+Options -Indexes
+<Files xmlrpc.php>
+  Require all denied
+</Files>
+<FilesMatch "^(wp-config\.php|readme\.html|license\.txt|\.env.*|composer\.(json|lock))$">
+  Require all denied
+</FilesMatch>
+
+# --- Force HTTPS (Cloudflare sends X-Forwarded-Proto) -------------------------
+<IfModule mod_rewrite.c>
+  RewriteEngine On
