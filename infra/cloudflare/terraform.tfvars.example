@@ -1,0 +1,10 @@
+domain     = "harborandpine.com"
+origin_ip  = "203.0.113.10"   # GoDaddy hosting IP
+staging_ip = ""
+
+mail_mx = [
+  { host = "smtp.google.com", priority = 1 },
+]
+
+admin_allow_countries = ["US", "CA"]
+# cloudflare_api_token is read from TF_VAR_cloudflare_api_token — never commit it.
