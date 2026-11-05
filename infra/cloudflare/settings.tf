@@ -20,3 +20,26 @@ resource "cloudflare_zone_settings_override" "site" {
     email_obfuscation = "on"
     browser_check     = "on"
     security_level    = "medium"
+    browser_cache_ttl = 0 # respect origin Cache-Control
+
+    minify {
+      css  = "off" # assets are already minified by esbuild; double minification causes subtle bugs
+      js   = "off"
+      html = "off"
+    }
+
+    security_header {
+      enabled            = true
+      max_age            = 31536000
+      include_subdomains = true
+      preload            = false # enable only once every subdomain is HTTPS-only
+      nosniff            = true
+    }
+  }
+}
+
+# Tiered cache: fewer origin hits for a small shared-hosting origin.
+resource "cloudflare_tiered_cache" "site" {
+  zone_id    = local.zone_id
+  cache_type = "smart"
+}
