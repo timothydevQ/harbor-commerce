@@ -39,3 +39,45 @@ $SSH "mkdir -p ~/backups/$STAMP && cd $DEPLOY_PATH \
   && wp db export ~/backups/$STAMP/db.sql --quiet \
   && tar -czf ~/backups/$STAMP/code.tgz wp-content/plugins wp-content/themes wp-content/mu-plugins 2>/dev/null || true"
 
+rollback() {
+  log "Deploy failed — rolling back code from ~/backups/$STAMP"
+  $SSH "cd $DEPLOY_PATH && tar -xzf ~/backups/$STAMP/code.tgz && wp maintenance-mode deactivate || true; wp cache flush || true"
+  exit 1
+}
+trap rollback ERR
+
+[[ "$DRY" == "--dry-run" ]] || $SSH "cd $DEPLOY_PATH && wp maintenance-mode activate"
+
+log "Sync code"
+for dir in wp-content/plugins wp-content/themes wp-content/mu-plugins; do
+  rsync "${RSYNC_OPTS[@]}" "$ROOT/$dir/" "${DEPLOY_USER}@${DEPLOY_HOST}:$DEPLOY_PATH/$dir/"
+done
+
+if [[ "$DRY" == "--dry-run" ]]; then trap - ERR; log "Dry run complete."; exit 0; fi
+
+log "Migrate + activate"
+$SSH "cd $DEPLOY_PATH \
+  && wp core update-db --quiet \
+  && wp wc update --quiet || true \
+  && wp plugin activate woocommerce elementor harbor-store-core redis-cache \
+  && wp theme activate harbor-elementor \
+  && wp elementor flush-css 2>/dev/null || true \
+  && wp rewrite flush \
+  && wp cache flush \
+  && wp maintenance-mode deactivate"
+
+log "Purge Cloudflare"
+$SSH "cd $DEPLOY_PATH && wp harbor purge-cache --all" || echo "  (Cloudflare purge skipped — not configured on server)"
+
+log "Smoke test"
+for path in / /shop/ /cart/ /checkout/ /wp-login.php; do
+  code="$(curl -s -o /dev/null -w '%{http_code}' "$SITE_URL$path")"
+  printf '  %-16s %s\n' "$path" "$code"
+  [[ "$code" =~ ^(200|302)$ ]] || false
+done
+curl -sI "$SITE_URL/" | grep -qi '^cf-cache-status' && echo "  Cloudflare: proxied ✓"
+$SSH "cd $DEPLOY_PATH && wp harbor audit" || echo "  (audit reported warnings — review above)"
+
+trap - ERR
+log "Deployed $ENV ($STAMP). Backups older than 14 days pruned."
+$SSH "find ~/backups -maxdepth 1 -type d -mtime +14 -exec rm -rf {} +" || true
