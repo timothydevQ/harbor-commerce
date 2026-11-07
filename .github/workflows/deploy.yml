@@ -1,0 +1,20 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]          # main → staging automatically
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "staging or production"
+        required: true
+        default: staging
+
+concurrency:
+  group: deploy-${{ github.event.inputs.environment || 'staging' }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment || 'staging' }}   # production requires reviewer approval in repo settings
