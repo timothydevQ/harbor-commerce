@@ -1,0 +1,15 @@
+# Paths are relative to each synced wp-content subdirectory. Leading "/" anchors to that root,
+# so excluding the theme's src/ doesn't also exclude harbor-store-core/src/.
+node_modules/
+*.map
+.DS_Store
+.git/
+/harbor-elementor/src/
+/harbor-elementor/build.mjs
+/harbor-elementor/package.json
+/harbor-elementor/package-lock.json
+# Managed on the host by GoDaddy itself — never overwrite or delete.
+/gd-system-plugin/
+/gd-system-plugin.php
+/object-cache.php
+/advanced-cache.php
