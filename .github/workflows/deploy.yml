@@ -18,3 +18,24 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     environment: ${{ github.event.inputs.environment || 'staging' }}   # production requires reviewer approval in repo settings
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: "8.3", tools: "composer:v2" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+      - name: Env file
+        run: |
+          cat > .env.${{ github.event.inputs.environment || 'staging' }} <<EOF
+          DEPLOY_HOST=${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER=${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH=${{ secrets.DEPLOY_PATH }}
+          SITE_URL=${{ vars.SITE_URL }}
+          EOF
+      - name: Deploy
+        run: yes "ship it" | ./infra/godaddy/deploy.sh ${{ github.event.inputs.environment || 'staging' }}
