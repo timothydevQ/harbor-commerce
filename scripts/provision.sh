@@ -50,7 +50,9 @@ wp option update woocommerce_registration_generate_password "yes"
 wp option update woocommerce_enable_ajax_add_to_cart "yes"
 wp option update woocommerce_cart_redirect_after_add "no"
 wp option update woocommerce_coming_soon "no" 2>/dev/null || true
-wp option update woocommerce_force_ssl_checkout "yes" 2>/dev/null || true
+# Only force SSL checkout when the site is served over HTTPS (local Docker is plain HTTP).
+if [[ "$SITE_URL" == https://* ]]; then FORCE_SSL=yes; else FORCE_SSL=no; fi
+wp option update woocommerce_force_ssl_checkout "$FORCE_SSL" 2>/dev/null || true
 wp option update woocommerce_custom_orders_table_enabled "yes"      # HPOS
 
 echo "==> Core WooCommerce pages"
