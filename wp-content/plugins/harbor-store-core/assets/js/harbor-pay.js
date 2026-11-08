@@ -8,6 +8,10 @@
   'use strict';
   const cfg = window.HarborPay || {};
   let card = null;
+  // WooCommerce re-renders the payment section whenever the address changes (updated_checkout),
+  // which recreates the sandbox field: remember what was typed so it survives the re-render.
+  let sandboxValue = '';
+  $(document.body).on('input', '#harbor-sandbox-card', function () { sandboxValue = this.value; });
 
   function mount() {
     const el = document.getElementById('harbor-pay-card');
@@ -25,6 +29,7 @@
       el.innerHTML =
         '<label class="screen-reader-text" for="harbor-sandbox-card">Card number</label>' +
         '<input id="harbor-sandbox-card" inputmode="numeric" autocomplete="cc-number" placeholder="4242 4242 4242 4242" class="input-text">';
+      document.getElementById('harbor-sandbox-card').value = sandboxValue;
       card = {
         createToken: function () {
           const digits = (document.getElementById('harbor-sandbox-card').value || '').replace(/\D/g, '');

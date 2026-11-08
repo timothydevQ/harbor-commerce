@@ -13,7 +13,7 @@ namespace Harbor\StoreCore\Payments;
 
 defined( 'ABSPATH' ) || exit;
 
-final class PaymentApiClient {
+final class PaymentApiClient implements PaymentProcessor {
 
 	public function __construct(
 		private string $api_base,

@@ -47,3 +47,12 @@
 .harbor-low-stock { color: var(--hc-warn); font-weight: 600; margin: .25rem 0 .75rem; }
 .harbor-pdp-assurance { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .35rem; font-size: .9rem; }
 .harbor-pdp-assurance li::before { content: "✓"; color: var(--hc-accent); margin-right: .5rem; font-weight: 700; }
+
+/* Sandbox card field fills its box. */
+.harbor-pay-card input { width: 100%; box-sizing: border-box; border: 0; padding: .35rem .25rem; font-size: 16px; letter-spacing: .04em; }
+.harbor-pay-card input:focus { box-shadow: none; outline: none; }
+.harbor-pay-card:focus-within { border-color: var(--harbor-accent, #2f5d50); box-shadow: 0 0 0 3px var(--harbor-accent-soft, #e6efe9); }
+
+/* Field hints ("For delivery updates only."): quiet helper text, not WooCommerce's blue popup. */
+.woocommerce form .form-row .woocommerce-input-wrapper .description { position: static; display: block !important; background: none; color: var(--harbor-muted, #646d68); padding: .3rem 0 0; margin: 0; font-size: .82rem; box-shadow: none; }
+.woocommerce form .form-row .woocommerce-input-wrapper .description::before { display: none; }

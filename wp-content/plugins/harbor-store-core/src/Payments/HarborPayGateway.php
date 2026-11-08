@@ -67,9 +67,10 @@ class HarborPayGateway extends \WC_Payment_Gateway {
 				'default' => 'yes',
 			),
 			'api_base'        => array(
-				'title'   => __( 'API base URL', 'harbor-store-core' ),
-				'type'    => 'text',
-				'default' => 'https://sandbox.harborpay.example/v1',
+				'title'       => __( 'API base URL', 'harbor-store-core' ),
+				'type'        => 'text',
+				'default'     => '',
+				'description' => __( 'Your processor\'s API endpoint. Leave empty in test mode to use the built-in sandbox, which needs no network access and moves no money.', 'harbor-store-core' ),
 			),
 			'test_secret_key' => array(
 				'title' => __( 'Test secret key', 'harbor-store-core' ),
@@ -86,7 +87,15 @@ class HarborPayGateway extends \WC_Payment_Gateway {
 		);
 	}
 
-	private function client(): PaymentApiClient {
+	/** Test mode with no API base URL charges against the built-in sandbox (never in live mode). */
+	public function uses_local_sandbox(): bool {
+		return $this->testmode && '' === trim( $this->api_base );
+	}
+
+	private function client(): PaymentProcessor {
+		if ( $this->uses_local_sandbox() ) {
+			return new SandboxProcessor();
+		}
 		$key = (string) $this->get_option( $this->testmode ? 'test_secret_key' : 'live_secret_key' );
 		return new PaymentApiClient( $this->api_base, $key );
 	}
@@ -131,7 +140,7 @@ class HarborPayGateway extends \WC_Payment_Gateway {
 			echo wp_kses_post( wpautop( $this->description ) );
 		}
 		if ( $this->testmode ) {
-			echo '<p class="harbor-pay-test">' . esc_html__( 'TEST MODE — use card 4242 4242 4242 4242, any future date, any CVC.', 'harbor-store-core' ) . '</p>';
+			echo '<p class="harbor-pay-test">' . esc_html__( 'TEST MODE — use card 4242 4242 4242 4242 to pay, or 4000 0000 0000 0002 to see a decline. No real charge is made.', 'harbor-store-core' ) . '</p>';
 		}
 		// The processor's hosted field iframe mounts here; it returns a single-use token into the hidden input.
 		echo '<div id="harbor-pay-card" class="harbor-pay-card" aria-label="' . esc_attr__( 'Card details', 'harbor-store-core' ) . '"></div>';
