@@ -43,7 +43,7 @@ services:
       WORDPRESS_DB_USER: ${DB_USER:-harbor}
       WORDPRESS_DB_PASSWORD: ${DB_PASSWORD:-harbor}
       WORDPRESS_TABLE_PREFIX: hc_
-      WORDPRESS_CONFIG_EXTRA: |
+      WORDPRESS_CONFIG_EXTRA: &wp_config_extra |
         define('WP_ENVIRONMENT_TYPE', getenv('WP_ENVIRONMENT_TYPE') ?: 'local');
         define('WP_REDIS_HOST', 'redis');
         define('WP_REDIS_PORT', 6379);
@@ -86,6 +86,8 @@ services:
       WORDPRESS_DB_NAME: ${DB_NAME:-harbor}
       WORDPRESS_DB_USER: ${DB_USER:-harbor}
       WORDPRESS_DB_PASSWORD: ${DB_PASSWORD:-harbor}
+      WORDPRESS_TABLE_PREFIX: hc_
+      WORDPRESS_CONFIG_EXTRA: *wp_config_extra   # same constants as the site (incl. WP_MEMORY_LIMIT)
     env_file:
       - .env
     volumes:
