@@ -37,3 +37,42 @@ Checkout JS ──hosted field──▶ processor ──▶ tok_xxx (single use)
 
 **Webhook setup:** point the processor at `https://DOMAIN/wc-api/harbor_pay` and put the signing secret in `HARBOR_PAY_SECRET` (wp-config, not the database).
 
+### Testing payments
+
+| Scenario | How |
+|---|---|
+| Success | Card `4242 4242 4242 4242` in test mode |
+| Webhook | `php -r` with `WebhookSignature::sign()` → `curl -H "Harbor-Signature: …" -d @event.json http://localhost:8080/wc-api/harbor_pay` |
+| Replay protection | Send the same event twice and check that only one order note appears |
+| Stripe | `stripe listen --forward-to localhost:8080/?wc-api=wc_stripe` with the Stripe CLI |
+
+## Shipping
+
+### Zones (`scripts/setup-shipping.sh`)
+
+| Zone | Methods |
+|---|---|
+| Michigan | Harbor Carrier Rates · Free shipping (≥ $75) · Local pickup |
+| United States | Harbor Carrier Rates · Free shipping (≥ $75) |
+| Canada | Harbor Carrier Rates |
+
+### Rate engine
+
+1. Each cart line becomes parcels. Boxed items ship one per unit, and small items (< 1 lb, < 200 in³) are consolidated.
+2. **Billable weight** = max(actual, L×W×H ÷ 139), rounded up per parcel, capped at 50 lb.
+3. If the carrier API is configured, live rates come from it, with a 4 s timeout, a 30-minute cache and a 5-minute circuit breaker on failure.
+4. Otherwise rates come from the zone table: `base + (lb − 1) × per_lb` per parcel, plus the handling fee.
+5. Each rate's label includes an **arrival date**, calculated from the same-day cutoff (2 pm) plus transit business days.
+6. When free shipping is unlocked, paid *standard* rates are hidden. Express and pickup stay available.
+
+```bash
+wp harbor quote --zone=domestic --weight=3.1 --dims=24x13x10
+```
+
+### Carrier API contract
+
+Set `CARRIER_API_URL` and `CARRIER_API_KEY`. The adapter POSTs `{origin, destination, parcels, units}` and expects `{rates: [{service, amount, estimated_days, carrier}]}`. That's the common shape behind Shippo, EasyPost and ShipStation, so a 20-line mapping in `CarrierClient::rates()` is enough to switch providers.
+
+### Fulfilment
+
+Add the carrier and tracking number in the order sidebar. This adds a customer-visible order note, puts a tracking link in the Completed email, and shows a "Track package" button in My Account. Supported carriers: USPS, UPS, FedEx, DHL and Canada Post.
