@@ -70,7 +70,65 @@ add_filter(
 
 /* ---------- Archives ---------- */
 
-add_filter( 'loop_shop_per_page', static fn() => 24 );
+add_filter( 'loop_shop_per_page', static fn() => 32 );
+add_filter( 'loop_shop_columns', static fn() => 4 );
+
+// Category label above each product title in grids.
+add_action(
+	'woocommerce_shop_loop_item_title',
+	static function (): void {
+		global $product;
+		if ( ! $product instanceof WC_Product ) {
+			return;
+		}
+		$terms = get_the_terms( $product->get_id(), 'product_cat' );
+		if ( is_array( $terms ) && $terms ) {
+			printf( '<span class="harbor-card__cat">%s</span>', esc_html( $terms[0]->name ) );
+		}
+	},
+	5
+);
+
+// Category pills under the archive title: quick, visible navigation between categories.
+add_action(
+	'woocommerce_archive_description',
+	static function (): void {
+		if ( ! ( is_shop() || is_product_category() ) ) {
+			return;
+		}
+		$cats = get_terms(
+			array(
+				'taxonomy'   => 'product_cat',
+				'parent'     => 0,
+				'hide_empty' => true,
+				'exclude'    => array( (int) get_option( 'default_product_cat' ) ),
+				'orderby'    => 'meta_value_num',
+				'meta_key'   => 'order', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- small, cached taxonomy.
+			)
+		);
+		if ( ! is_array( $cats ) || ! $cats ) {
+			return;
+		}
+		$current = is_product_category() ? get_queried_object_id() : 0;
+		echo '<nav aria-label="' . esc_attr__( 'Product categories', 'harbor-elementor' ) . '"><ul class="harbor-cat-pills">';
+		printf(
+			'<li><a href="%s"%s>%s</a></li>',
+			esc_url( wc_get_page_permalink( 'shop' ) ),
+			is_shop() ? ' aria-current="page"' : '',
+			esc_html__( 'All', 'harbor-elementor' )
+		);
+		foreach ( $cats as $cat ) {
+			printf(
+				'<li><a href="%s"%s>%s</a></li>',
+				esc_url( get_term_link( $cat ) ),
+				$cat->term_id === $current ? ' aria-current="page"' : '',
+				esc_html( $cat->name )
+			);
+		}
+		echo '</ul></nav>';
+	},
+	20
+);
 
 // Show "Sale" as the actual saving — concrete numbers convert better than a generic badge.
 add_filter(
@@ -102,6 +160,27 @@ add_filter(
 
 /* ---------- Cart ---------- */
 
+// Pre-select the cheapest shipping rate. WooCommerce otherwise defaults to the first method in the
+// zone (Express), charging customers who have already unlocked free shipping unless they notice.
+// Only used when the customer has not chosen a method themselves.
+add_filter(
+	'woocommerce_shipping_chosen_method',
+	static function ( $default_rate, $rates ) {
+		if ( ! is_array( $rates ) || ! $rates ) {
+			return $default_rate;
+		}
+		$cheapest = null;
+		foreach ( $rates as $id => $rate ) {
+			if ( null === $cheapest || (float) $rate->get_cost() < (float) $rates[ $cheapest ]->get_cost() ) {
+				$cheapest = $id;
+			}
+		}
+		return null === $cheapest ? $default_rate : $cheapest;
+	},
+	10,
+	2
+);
+
 // Cross-sells after the cart table, limited to 3 to avoid choice overload.
 add_filter( 'woocommerce_cross_sells_total', static fn() => 3 );
 add_filter( 'woocommerce_cross_sells_columns', static fn() => 3 );
@@ -120,10 +199,11 @@ add_filter(
 function harbor_cart_count_html(): string {
 	$count = WC()->cart ? WC()->cart->get_cart_contents_count() : 0;
 	return sprintf(
-		'<a class="harbor-cart-link" href="%1$s" aria-label="%2$s"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM6.2 6l.6 3H20l-1.6 7H8.1L5.3 3H2V1h4.9l.7 3H22v2Z"/></svg><span class="harbor-cart-count" %3$s>%4$d</span></a>',
+		'<a class="harbor-cart-link harbor-header__icon" href="%1$s" aria-label="%2$s">%3$s<span class="harbor-cart-count" %4$s>%5$d</span></a>',
 		esc_url( wc_get_cart_url() ),
 		/* translators: %d: item count */
 		esc_attr( sprintf( _n( 'Cart, %d item', 'Cart, %d items', $count, 'harbor-elementor' ), $count ) ),
+		harbor_icon( 'bag' ),
 		$count ? '' : 'hidden',
 		(int) $count
 	);

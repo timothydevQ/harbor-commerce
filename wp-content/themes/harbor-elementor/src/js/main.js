@@ -2,6 +2,7 @@
 
 import { initStickyAddToCart } from './sticky-atc.js';
 import { initQuantitySteppers } from './quantity.js';
+import { initHeader } from './header.js';
 
 function ready(fn) {
   if (document.readyState !== 'loading') fn();
@@ -9,6 +10,7 @@ function ready(fn) {
 }
 
 ready(() => {
+  initHeader();
   initStickyAddToCart();
   initQuantitySteppers();
 

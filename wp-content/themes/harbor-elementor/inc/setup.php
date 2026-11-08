@@ -30,17 +30,37 @@ add_action(
 
 		register_nav_menus(
 			array(
-				'harbor-utility' => __( 'Utility bar (top)', 'harbor-elementor' ),
+				'harbor-primary'        => __( 'Primary navigation', 'harbor-elementor' ),
+				'harbor-footer-help'    => __( 'Footer: Help', 'harbor-elementor' ),
+				'harbor-footer-company' => __( 'Footer: Company', 'harbor-elementor' ),
+				'harbor-utility'        => __( 'Utility bar (top)', 'harbor-elementor' ),
 			)
 		);
 	},
 	20
 );
 
-// Hello Elementor ships with its own header/footer — let Elementor Theme Builder own them,
-// but keep Hello's minimal fallback for pages without a template.
+// The header and footer come from this theme's template-parts/ (which override Hello's).
+// An Elementor Pro Theme Builder header/footer, if one is published, still takes precedence.
 add_filter( 'hello_elementor_header_footer', '__return_true' );
 add_filter( 'hello_elementor_page_title', '__return_true' );
+
+// Keep Hello's reset.css but drop its layout/header styles: this theme provides its own.
+add_filter( 'hello_elementor_enqueue_theme_style', '__return_false' );
+add_action(
+	'wp_enqueue_scripts',
+	static function (): void {
+		wp_dequeue_style( 'hello-elementor-header-footer' );
+	},
+	20
+);
+
+// The homepage renders its own hero, so hide the page title there.
+add_filter(
+	'hello_elementor_page_title',
+	static fn( bool $show ): bool => $show && ! is_front_page(),
+	20
+);
 
 // Square product thumbnails avoid layout shift (CLS) in grids.
 add_filter(

@@ -45,11 +45,11 @@ jobs:
           cache-dependency-path: wp-content/themes/harbor-elementor/package-lock.json
       - run: npm ci
       - run: npm run build
-      - name: Bundle budget (JS ≤ 15 KB, CSS ≤ 30 KB)
+      - name: Bundle budget (JS ≤ 15 KB, CSS ≤ 40 KB, minified)
         run: |
           js=$(stat -c%s dist/js/*.js); css=$(stat -c%s dist/css/*.css)
           echo "js=${js}B css=${css}B"
-          [ "$js" -le 15360 ] && [ "$css" -le 30720 ]
+          [ "$js" -le 15360 ] && [ "$css" -le 40960 ]
 
   terraform:
     runs-on: ubuntu-latest

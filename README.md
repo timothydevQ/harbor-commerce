@@ -41,6 +41,7 @@ docker-compose.yml          nginx → php-fpm (WordPress) → MariaDB, Redis, Ma
 docker/                     nginx FastCGI-cache config, PHP/OPcache tuning
 composer.json               WPackagist plugins and themes (WooCommerce, Elementor, Stripe, PayPal, Redis…) + dev tooling
 scripts/                    idempotent WP-CLI provisioning, shipping zones, sample catalog
+scripts/catalog/            demo data: 25 products, 6 categories, pages, menus, Pexels photos (see images/CREDITS.md)
 wp-content/
   plugins/harbor-store-core/
     src/Checkout/           FieldOptimizer (pure), CheckoutOptimizer, OrderBump
