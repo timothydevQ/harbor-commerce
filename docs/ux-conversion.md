@@ -16,3 +16,22 @@ Every feature targets a specific drop-off point in the customer journey. Measure
 | **Post-purchase** | "Where's my order?" | Delivery date on the shipping rate · tracking link in the Completed email and My Account |
 
 ## Average order value levers
+
+1. **Free-shipping threshold** ($75 default). Set it about 30% above the current median order value, and check `view_cart` against `begin_checkout` to make sure the threshold isn't hurting conversion.
+2. **Order bump.** A low-cost, high-attach item (the Gear Care Kit) at 15% off, shown only when it isn't already in the cart. Take rate can be reported from the `_harbor_order_bump` order item meta.
+3. **Cross-sells** on the cart page, capped at 3.
+
+## Principles
+
+- **Honest urgency only.** Stock counts come from inventory, and there are no countdown timers or "12 people viewing" counters. Dark patterns erode trust and can breach FTC/CMA guidance.
+- **Accessibility counts as conversion.** Visible focus rings, 48px touch targets, `aria-live` on cart changes and the free-shipping bar, focus moved to the error summary on checkout errors, and reduced-motion support.
+- **Speed counts as conversion.** See budgets in [operations.md](operations.md#performance-budgets).
+
+## A/B test backlog
+
+| Hypothesis | Metric |
+|---|---|
+| Express checkout buttons on the product page beat cart-only | add_payment_info rate |
+| A $65 free-shipping threshold lifts conversion more than it costs in shipping | profit per session |
+| Order bump at 20% off vs 15% | bump take rate × margin |
+| A single-column checkout on mobile, with no order summary until the bottom | begin_checkout → purchase |
