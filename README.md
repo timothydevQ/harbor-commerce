@@ -35,3 +35,41 @@ bash tests/smoke/storefront.sh http://localhost:8080
 ```
 
 ## Project layout
+
+```
+docker-compose.yml          nginx → php-fpm (WordPress) → MariaDB, Redis, Mailpit, WP-CLI
+docker/                     nginx FastCGI-cache config, PHP/OPcache tuning
+composer.json               WPackagist plugins and themes (WooCommerce, Elementor, Stripe, PayPal, Redis…) + dev tooling
+scripts/                    idempotent WP-CLI provisioning, shipping zones, sample catalog
+wp-content/
+  plugins/harbor-store-core/
+    src/Checkout/           FieldOptimizer (pure), CheckoutOptimizer, OrderBump
+    src/Payments/           HarborPayGateway, PaymentApiClient, WebhookController, WebhookSignature, GatewayRules, Money
+    src/Shipping/           RateCalculator (pure), CarrierRateMethod, CarrierClient, ShippingRules, Tracking
+    src/Conversion/         FreeShippingProgress (pure), FreeShippingBar, ProductSignals, FunnelTracker
+    src/Security/           Hardening, LoginThrottle, SecurityHeaders
+    src/Performance/        Optimizer
+    src/Integrations/       CloudflareCache (async purge via Action Scheduler)
+    src/Admin, src/Cli      settings page, Site Health tests, `wp harbor …`
+  themes/harbor-elementor/  Hello Elementor child: tokens, Woo hooks, Elementor widgets, esbuild
+infra/cloudflare/           Terraform: DNS, zone settings, cache rules, WAF, rate limits
+infra/godaddy/              deploy.sh, backup.sh, .htaccess, wp-config additions
+tests/Unit                  PHPUnit tests for the pure domain classes
+tests/smoke                 end-to-end storefront checks (pages, headers, cart, checkout)
+.github/workflows           CI (lint, phpcs, phpunit, bundle budget, terraform validate, e2e) + deploy
+docs/                       architecture, UX/conversion playbook, payments/shipping, operations runbook
+```
+
+## Docs
+
+- [Architecture](docs/architecture.md): how the pieces fit together, and the design decisions behind them
+- [UX & conversion](docs/ux-conversion.md): the customer journey map and what each feature is for
+- [Payments & shipping](docs/payments-shipping.md): gateway lifecycle, webhooks, rate engine, carriers
+- [Operations](docs/operations.md): GoDaddy, Cloudflare, security, performance, plugin management, launch checklist
+- [Elementor](docs/elementor.md): global styles, widgets, templates
+
+## Notes
+
+- **Harbor Pay is a sandbox processor.** It's modelled on the PaymentIntents style of API so the whole gateway lifecycle can be shown. For real money, enable the Stripe and PayPal plugins (already wired into provisioning and gateway ordering) or point `api_base` at a processor with the same shape.
+- **Plugin versions:** `composer.json` uses `*` for WPackagist packages, and `composer.lock` pins the exact versions on first install. Updates are deliberate (`composer update wpackagist-plugin/woocommerce`), tested in CI, then deployed. Updates are never clicked through in production wp-admin (`DISALLOW_FILE_MODS`).
+- **Font:** add `inter-var.woff2` to `wp-content/themes/harbor-elementor/assets/fonts/` (SIL OFL). Until then the system font stack is used.
