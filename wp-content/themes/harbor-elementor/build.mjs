@@ -16,7 +16,8 @@ const manifestPlugin = {
       for (const [out, meta] of Object.entries(result.metafile.outputs)) {
         if (!meta.entryPoint || out.endsWith('.map')) continue;
         const entry = meta.entryPoint.replace(/^src\//, '');
-        manifest[entry] = path.relative('dist', out);
+        // Manifest values become URLs: always use forward slashes, even when built on Windows.
+        manifest[entry] = path.relative('dist', out).split(path.sep).join('/');
       }
       writeFileSync('dist/manifest.json', JSON.stringify(manifest, null, 2));
       console.log('manifest:', manifest);
