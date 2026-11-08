@@ -24,6 +24,7 @@ use Harbor\StoreCore\Security\Hardening;
 use Harbor\StoreCore\Shipping\CarrierRateMethod;
 use Harbor\StoreCore\Shipping\ShippingRules;
 use Harbor\StoreCore\Shipping\Tracking;
+use Harbor\StoreCore\Support\MailSender;
 use Harbor\StoreCore\Support\Settings;
 
 defined( 'ABSPATH' ) || exit;
@@ -44,6 +45,7 @@ final class Plugin {
 		( new Hardening( $settings ) )->register();
 		( new Optimizer( $settings ) )->register();
 		( new SiteHealth() )->register();
+		( new MailSender() )->register();
 		( new SettingsPage( $settings ) )->register();
 
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
