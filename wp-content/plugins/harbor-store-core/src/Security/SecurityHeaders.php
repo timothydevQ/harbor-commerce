@@ -29,12 +29,19 @@ final class SecurityHeaders {
 
 	public function __construct( private bool $csp_report_only = true ) {}
 
-	public static function csp_string(): string {
+	/**
+	 * @param bool $upgrade_insecure Add upgrade-insecure-requests. Browsers ignore it (and log a
+	 *                               console error) in a Report-Only policy, so only enforce mode sets it.
+	 */
+	public static function csp_string( bool $upgrade_insecure = true ): string {
 		$parts = array();
 		foreach ( self::CSP as $directive => $sources ) {
 			$parts[] = $directive . ' ' . implode( ' ', $sources );
 		}
-		return implode( '; ', $parts ) . '; upgrade-insecure-requests';
+		if ( $upgrade_insecure ) {
+			$parts[] = 'upgrade-insecure-requests';
+		}
+		return implode( '; ', $parts );
 	}
 
 	/**
@@ -56,7 +63,7 @@ final class SecurityHeaders {
 		// wp-admin and the Elementor editor rely on too many dynamic sources for a strict CSP.
 		if ( ! $is_admin ) {
 			$name             = $this->csp_report_only ? 'Content-Security-Policy-Report-Only' : 'Content-Security-Policy';
-			$headers[ $name ] = self::csp_string();
+			$headers[ $name ] = self::csp_string( ! $this->csp_report_only );
 		}
 
 		// Cart/checkout/account must never be cached by browsers, proxies or Cloudflare.
