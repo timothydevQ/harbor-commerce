@@ -18,18 +18,28 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     environment: ${{ github.event.inputs.environment || 'staging' }}   # production requires reviewer approval in repo settings
+    env:
+      DEPLOY_CONFIGURED: ${{ secrets.DEPLOY_SSH_KEY != '' && secrets.DEPLOY_HOST != '' }}
     steps:
+      - name: Check deploy secrets
+        if: env.DEPLOY_CONFIGURED != 'true'
+        run: echo "::warning::DEPLOY_SSH_KEY / DEPLOY_HOST are not set for this environment; skipping deploy."
       - uses: actions/checkout@v4
+        if: env.DEPLOY_CONFIGURED == 'true'
       - uses: shivammathur/setup-php@v2
+        if: env.DEPLOY_CONFIGURED == 'true'
         with: { php-version: "8.3", tools: "composer:v2" }
       - uses: actions/setup-node@v4
+        if: env.DEPLOY_CONFIGURED == 'true'
         with: { node-version: 22 }
       - name: SSH key
+        if: env.DEPLOY_CONFIGURED == 'true'
         run: |
           mkdir -p ~/.ssh
           echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
       - name: Env file
+        if: env.DEPLOY_CONFIGURED == 'true'
         run: |
           cat > .env.${{ github.event.inputs.environment || 'staging' }} <<EOF
           DEPLOY_HOST=${{ secrets.DEPLOY_HOST }}
@@ -38,4 +48,5 @@ jobs:
           SITE_URL=${{ vars.SITE_URL }}
           EOF
       - name: Deploy
+        if: env.DEPLOY_CONFIGURED == 'true'
         run: yes "ship it" | ./infra/godaddy/deploy.sh ${{ github.event.inputs.environment || 'staging' }}

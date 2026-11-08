@@ -10,10 +10,13 @@ defined( 'ABSPATH' ) || exit;
 add_action(
 	'elementor/elements/categories_registered',
 	static function ( $elements_manager ): void {
-		$elements_manager->add_category( 'harbor', array(
-			'title' => __( 'Harbor Store', 'harbor-elementor' ),
-			'icon'  => 'eicon-cart',
-		) );
+		$elements_manager->add_category(
+			'harbor',
+			array(
+				'title' => __( 'Harbor Store', 'harbor-elementor' ),
+				'icon'  => 'eicon-cart',
+			)
+		);
 	}
 );
 

@@ -22,10 +22,22 @@ final class SiteHealth {
 	 * @return array<string,array<string,mixed>>
 	 */
 	public function tests( array $tests ): array {
-		$tests['direct']['harbor_object_cache'] = array( 'label' => 'Persistent object cache', 'test' => array( $this, 'object_cache' ) );
-		$tests['direct']['harbor_file_edit']    = array( 'label' => 'File editor disabled', 'test' => array( $this, 'file_edit' ) );
-		$tests['direct']['harbor_cloudflare']   = array( 'label' => 'Cloudflare cache purge', 'test' => array( $this, 'cloudflare' ) );
-		$tests['direct']['harbor_hpos']         = array( 'label' => 'WooCommerce HPOS', 'test' => array( $this, 'hpos' ) );
+		$tests['direct']['harbor_object_cache'] = array(
+			'label' => 'Persistent object cache',
+			'test'  => array( $this, 'object_cache' ),
+		);
+		$tests['direct']['harbor_file_edit']    = array(
+			'label' => 'File editor disabled',
+			'test'  => array( $this, 'file_edit' ),
+		);
+		$tests['direct']['harbor_cloudflare']   = array(
+			'label' => 'Cloudflare cache purge',
+			'test'  => array( $this, 'cloudflare' ),
+		);
+		$tests['direct']['harbor_hpos']         = array(
+			'label' => 'WooCommerce HPOS',
+			'test'  => array( $this, 'hpos' ),
+		);
 		return $tests;
 	}
 
@@ -34,7 +46,10 @@ final class SiteHealth {
 		return array(
 			'label'       => $label,
 			'status'      => $good ? 'good' : 'recommended',
-			'badge'       => array( 'label' => $badge, 'color' => $good ? 'blue' : 'orange' ),
+			'badge'       => array(
+				'label' => $badge,
+				'color' => $good ? 'blue' : 'orange',
+			),
 			'description' => '<p>' . esc_html( $description ) . '</p>',
 			'test'        => $test,
 		);

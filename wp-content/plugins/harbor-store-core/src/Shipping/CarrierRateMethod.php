@@ -35,12 +35,12 @@ class CarrierRateMethod extends \WC_Shipping_Method {
 
 	private function init_instance_form_fields(): void {
 		$this->instance_form_fields = array(
-			'title'         => array(
+			'title'        => array(
 				'title'   => __( 'Title', 'harbor-store-core' ),
 				'type'    => 'text',
 				'default' => __( 'Shipping', 'harbor-store-core' ),
 			),
-			'services'      => array(
+			'services'     => array(
 				'title'   => __( 'Services', 'harbor-store-core' ),
 				'type'    => 'multiselect',
 				'class'   => 'wc-enhanced-select',
@@ -50,18 +50,18 @@ class CarrierRateMethod extends \WC_Shipping_Method {
 				),
 				'default' => array( 'ground', 'express' ),
 			),
-			'handling_fee'  => array(
+			'handling_fee' => array(
 				'title'   => __( 'Handling fee', 'harbor-store-core' ),
 				'type'    => 'price',
 				'default' => '0',
 			),
-			'live_rates'    => array(
+			'live_rates'   => array(
 				'title'   => __( 'Live carrier rates', 'harbor-store-core' ),
 				'type'    => 'checkbox',
 				'label'   => __( 'Query the carrier API (falls back to table rates on failure)', 'harbor-store-core' ),
 				'default' => 'yes',
 			),
-			'cutoff_hour'   => array(
+			'cutoff_hour'  => array(
 				'title'       => __( 'Same-day ship cutoff (24h)', 'harbor-store-core' ),
 				'type'        => 'number',
 				'default'     => '14',
@@ -148,8 +148,9 @@ class CarrierRateMethod extends \WC_Shipping_Method {
 			if ( ! $product instanceof \WC_Product || ! $product->needs_shipping() ) {
 				continue;
 			}
+			$weight  = (float) wc_get_weight( (float) $product->get_weight(), 'lbs' );
 			$items[] = array(
-				'weight' => (float) wc_get_weight( (float) $product->get_weight(), 'lbs' ) ?: 1.0,
+				'weight' => $weight ? $weight : 1.0,
 				'length' => (float) wc_get_dimension( (float) $product->get_length(), 'in' ),
 				'width'  => (float) wc_get_dimension( (float) $product->get_width(), 'in' ),
 				'height' => (float) wc_get_dimension( (float) $product->get_height(), 'in' ),

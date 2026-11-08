@@ -33,7 +33,11 @@ final class Commands {
 		require_once ABSPATH . 'wp-admin/includes/update.php';
 		$rows = array();
 		$add  = static function ( string $check, bool $pass, string $detail, string $severity = 'fail' ) use ( &$rows ): void {
-			$rows[] = array( 'check' => $check, 'status' => $pass ? 'ok' : $severity, 'detail' => $detail );
+			$rows[] = array(
+				'check'  => $check,
+				'status' => $pass ? 'ok' : $severity,
+				'detail' => $detail,
+			);
 		};
 
 		$is_prod = 'production' === wp_get_environment_type();
@@ -60,7 +64,17 @@ final class Commands {
 		$add( 'No inactive plugins installed', ! $inactive, $inactive ? count( $inactive ) . ' inactive — delete unused code' : '', 'warn' );
 
 		if ( function_exists( 'as_get_scheduled_actions' ) ) {
-			$failed = count( as_get_scheduled_actions( array( 'status' => 'failed', 'per_page' => 100, 'date' => gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS ), 'date_compare' => '>=' ), 'ids' ) );
+			$failed = count(
+				as_get_scheduled_actions(
+					array(
+						'status'       => 'failed',
+						'per_page'     => 100,
+						'date'         => gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS ),
+						'date_compare' => '>=',
+					),
+					'ids'
+				)
+			);
 			$add( 'Action Scheduler: no failures (24h)', 0 === $failed, "{$failed} failed", 'warn' );
 		}
 
@@ -87,7 +101,7 @@ final class Commands {
 		if ( ! CloudflareCache::configured() ) {
 			\WP_CLI::error( 'Set CF_ZONE_ID and CF_API_TOKEN.' );
 		}
-		$ok = isset( $assoc['all'] ) ? CloudflareCache::purge_everything() : CloudflareCache::purge( $args ?: array( home_url( '/' ) ) );
+		$ok = isset( $assoc['all'] ) ? CloudflareCache::purge_everything() : CloudflareCache::purge( $args ? $args : array( home_url( '/' ) ) );
 		$ok ? \WP_CLI::success( 'Cloudflare cache purged.' ) : \WP_CLI::error( 'Purge failed.' );
 	}
 
@@ -114,9 +128,17 @@ final class Commands {
 		[ $l, $w, $h ] = array_map( 'floatval', array_pad( explode( 'x', $assoc['dims'] ?? '0x0x0' ), 3, 0 ) );
 		$quotes        = ( new RateCalculator() )->quote(
 			$assoc['zone'],
-			array( array( 'weight' => (float) $assoc['weight'], 'length' => $l, 'width' => $w, 'height' => $h, 'qty' => 1 ) )
+			array(
+				array(
+					'weight' => (float) $assoc['weight'],
+					'length' => $l,
+					'width'  => $w,
+					'height' => $h,
+					'qty'    => 1,
+				),
+			)
 		);
-		$rows = array();
+		$rows          = array();
 		foreach ( $quotes as $service => $q ) {
 			$rows[] = array( 'service' => $service ) + $q;
 		}

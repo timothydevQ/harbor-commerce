@@ -66,9 +66,9 @@ final class FieldOptimizer {
 					$field['class']       = array_values( array_unique( array_merge( $field['class'] ?? array(), array( 'harbor-collapsible' ) ) ) );
 				}
 				if ( 'phone' === $suffix ) {
-					$field['required'] = false;
-					$field['type']     = 'tel';
-					$field['label']    = ( $field['label'] ?? 'Phone' );
+					$field['required']    = false;
+					$field['type']        = 'tel';
+					$field['label']       = ( $field['label'] ?? 'Phone' );
 					$field['description'] = 'For delivery updates only.';
 				}
 				if ( 'postcode' === $suffix ) {

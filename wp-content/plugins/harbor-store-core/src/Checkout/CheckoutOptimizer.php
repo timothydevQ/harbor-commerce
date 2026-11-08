@@ -76,14 +76,26 @@ final class CheckoutOptimizer {
 		if ( ! is_checkout() || is_order_received_page() ) {
 			return;
 		}
-		wp_enqueue_script( 'harbor-checkout', HARBOR_CORE_URL . 'assets/js/checkout.js', array( 'jquery', 'wc-checkout' ), HARBOR_CORE_VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
+		wp_enqueue_script(
+			'harbor-checkout',
+			HARBOR_CORE_URL . 'assets/js/checkout.js',
+			array( 'jquery', 'wc-checkout' ),
+			HARBOR_CORE_VERSION,
+			array(
+				'in_footer' => true,
+				'strategy'  => 'defer',
+			)
+		);
 		wp_localize_script(
 			'harbor-checkout',
 			'HarborCheckout',
 			array(
 				'applyCouponUrl' => \WC_AJAX::get_endpoint( 'apply_coupon' ),
 				'couponNonce'    => wp_create_nonce( 'apply-coupon' ),
-				'i18n'           => array( 'addLine2' => __( '+ Add apartment, suite, etc.', 'harbor-store-core' ), 'addNotes' => __( '+ Add delivery notes', 'harbor-store-core' ) ),
+				'i18n'           => array(
+					'addLine2' => __( '+ Add apartment, suite, etc.', 'harbor-store-core' ),
+					'addNotes' => __( '+ Add delivery notes', 'harbor-store-core' ),
+				),
 			)
 		);
 		wp_enqueue_style( 'harbor-checkout', HARBOR_CORE_URL . 'assets/css/store.css', array(), HARBOR_CORE_VERSION );

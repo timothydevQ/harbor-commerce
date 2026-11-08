@@ -37,7 +37,7 @@ final class Hardening {
 
 		// Login: generic errors + throttling (works for wp-login.php and WooCommerce My Account login).
 		add_filter( 'login_errors', static fn() => esc_html__( 'Incorrect username or password.', 'harbor-store-core' ) );
-		add_filter( 'authenticate', array( $this, 'guard_authenticate' ), 30, 3 );
+		add_filter( 'authenticate', array( $this, 'guard_authenticate' ), 30, 2 );
 		add_action( 'wp_login_failed', array( $this, 'on_login_failed' ) );
 		add_action( 'wp_login', array( $this, 'on_login_success' ), 10, 1 );
 
@@ -82,7 +82,7 @@ final class Hardening {
 	/**
 	 * @param \WP_User|\WP_Error|null $user
 	 */
-	public function guard_authenticate( $user, string $username = '', string $password = '' ) {
+	public function guard_authenticate( $user, string $username = '' ) {
 		if ( '' === $username ) {
 			return $user;
 		}

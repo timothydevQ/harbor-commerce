@@ -80,10 +80,10 @@ final class WebhookController {
 		exit;
 	}
 
-	/** @param array<string,mixed> $object */
-	private function find_order( array $object ): ?\WC_Order {
-		$order_id  = (int) ( $object['metadata']['order_id'] ?? 0 );
-		$order_key = (string) ( $object['metadata']['order_key'] ?? '' );
+	/** @param array<string,mixed> $payload */
+	private function find_order( array $payload ): ?\WC_Order {
+		$order_id  = (int) ( $payload['metadata']['order_id'] ?? 0 );
+		$order_key = (string) ( $payload['metadata']['order_key'] ?? '' );
 		$order     = $order_id ? wc_get_order( $order_id ) : null;
 		// Cross-check the order key so a forged order_id can't touch another order.
 		if ( $order instanceof \WC_Order && hash_equals( $order->get_order_key(), $order_key ) ) {

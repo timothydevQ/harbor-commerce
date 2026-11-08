@@ -82,8 +82,8 @@ final class RateCalculator {
 		}
 
 		while ( $consolidate > 0 ) {
-			$chunk       = min( $consolidate, $this->max_package_lb );
-			$parcels[]   = (int) max( 1, ceil( $chunk - 1e-9 ) );
+			$chunk        = min( $consolidate, $this->max_package_lb );
+			$parcels[]    = (int) max( 1, ceil( $chunk - 1e-9 ) );
 			$consolidate -= $chunk;
 		}
 
@@ -98,7 +98,7 @@ final class RateCalculator {
 	 */
 	public function quote( string $zone, array $items ): array {
 		if ( ! isset( self::TABLE[ $zone ] ) ) {
-			throw new \InvalidArgumentException( "Unknown shipping zone: {$zone}" );
+			throw new \InvalidArgumentException( "Unknown shipping zone: {$zone}" ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception messages are not echoed.
 		}
 
 		$parcels = $this->parcels( $items );

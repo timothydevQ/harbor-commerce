@@ -108,7 +108,10 @@ class HarborPayGateway extends \WC_Payment_Gateway {
 			HARBOR_CORE_URL . 'assets/js/harbor-pay.js',
 			array( 'jquery', 'wc-checkout' ),
 			HARBOR_CORE_VERSION,
-			array( 'in_footer' => true, 'strategy' => 'defer' )
+			array(
+				'in_footer' => true,
+				'strategy'  => 'defer',
+			)
 		);
 		wp_localize_script(
 			'harbor-pay',
@@ -125,7 +128,7 @@ class HarborPayGateway extends \WC_Payment_Gateway {
 
 	public function payment_fields(): void {
 		if ( $this->description ) {
-			echo wpautop( wp_kses_post( $this->description ) );
+			echo wp_kses_post( wpautop( $this->description ) );
 		}
 		if ( $this->testmode ) {
 			echo '<p class="harbor-pay-test">' . esc_html__( 'TEST MODE — use card 4242 4242 4242 4242, any future date, any CVC.', 'harbor-store-core' ) . '</p>';
@@ -160,14 +163,14 @@ class HarborPayGateway extends \WC_Payment_Gateway {
 		try {
 			$intent = $this->client()->create_payment_intent(
 				array(
-					'amount'         => Money::to_minor_units( (float) $order->get_total(), $order->get_currency() ),
-					'currency'       => strtolower( $order->get_currency() ),
-					'source'         => $token,
-					'confirm'        => true,
-					'description'    => sprintf( '%s order #%s', get_bloginfo( 'name' ), $order->get_order_number() ),
-					'receipt_email'  => $order->get_billing_email(),
-					'return_url'     => $this->get_return_url( $order ),
-					'metadata'       => array(
+					'amount'        => Money::to_minor_units( (float) $order->get_total(), $order->get_currency() ),
+					'currency'      => strtolower( $order->get_currency() ),
+					'source'        => $token,
+					'confirm'       => true,
+					'description'   => sprintf( '%s order #%s', get_bloginfo( 'name' ), $order->get_order_number() ),
+					'receipt_email' => $order->get_billing_email(),
+					'return_url'    => $this->get_return_url( $order ),
+					'metadata'      => array(
 						'order_id'  => $order->get_id(),
 						'order_key' => $order->get_order_key(),
 						'site'      => home_url(),
@@ -235,7 +238,7 @@ class HarborPayGateway extends \WC_Payment_Gateway {
 			$refund = $this->client()->refund(
 				$intent,
 				Money::to_minor_units( $amount, $order->get_currency() ),
-				$reason ?: 'requested_by_customer',
+				( $reason ? $reason : 'requested_by_customer' ),
 				'refund_' . $order->get_id() . '_' . count( $order->get_refunds() ) . '_' . md5( (string) $amount )
 			);
 		} catch ( PaymentException $e ) {

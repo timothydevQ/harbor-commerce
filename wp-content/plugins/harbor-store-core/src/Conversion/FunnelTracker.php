@@ -36,7 +36,7 @@ final class FunnelTracker {
 		echo "<script>window.dataLayer=window.dataLayer||[];</script>\n";
 		if ( preg_match( '/^G-[A-Z0-9]+$/', $id ) ) {
 			printf(
-				'<script async src="https://www.googletagmanager.com/gtag/js?id=%1$s"></script><script>function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","%1$s");</script>' . "\n",
+				'<script async src="https://www.googletagmanager.com/gtag/js?id=%1$s"></script><script>function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","%1$s");</script>' . "\n", // phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedScript -- standard gtag.js loader must be inline in <head>.
 				esc_attr( $id )
 			);
 		}
@@ -44,10 +44,10 @@ final class FunnelTracker {
 
 	/** @return array<string,mixed> */
 	public static function item( \WC_Product $product, int $qty = 1, ?float $price = null ): array {
-		$cats = wp_get_post_terms( $product->get_parent_id() ?: $product->get_id(), 'product_cat', array( 'fields' => 'names' ) );
+		$cats = wp_get_post_terms( ( $product->get_parent_id() ? $product->get_parent_id() : $product->get_id() ), 'product_cat', array( 'fields' => 'names' ) );
 		return array_filter(
 			array(
-				'item_id'       => $product->get_sku() ?: (string) $product->get_id(),
+				'item_id'       => ( $product->get_sku() ? $product->get_sku() : (string) $product->get_id() ),
 				'item_name'     => $product->get_name(),
 				'item_category' => is_array( $cats ) ? ( $cats[0] ?? null ) : null,
 				'item_variant'  => $product->is_type( 'variation' ) ? wc_get_formatted_variation( $product, true, false ) : null,
@@ -68,22 +68,43 @@ final class FunnelTracker {
 	}
 
 	private function push( string $event, array $params ): void {
-		$this->events[] = array( 'event' => $event, 'ecommerce' => array( 'currency' => get_woocommerce_currency() ) + $params );
+		$this->events[] = array(
+			'event'     => $event,
+			'ecommerce' => array( 'currency' => get_woocommerce_currency() ) + $params,
+		);
 	}
 
 	public function view_item(): void {
 		global $product;
 		if ( $product instanceof \WC_Product ) {
-			$this->push( 'view_item', array( 'value' => (float) wc_get_price_to_display( $product ), 'items' => array( self::item( $product ) ) ) );
+			$this->push(
+				'view_item',
+				array(
+					'value' => (float) wc_get_price_to_display( $product ),
+					'items' => array( self::item( $product ) ),
+				)
+			);
 		}
 	}
 
 	public function view_cart(): void {
-		$this->push( 'view_cart', array( 'value' => (float) WC()->cart->get_cart_contents_total(), 'items' => $this->cart_items() ) );
+		$this->push(
+			'view_cart',
+			array(
+				'value' => (float) WC()->cart->get_cart_contents_total(),
+				'items' => $this->cart_items(),
+			)
+		);
 	}
 
 	public function begin_checkout(): void {
-		$this->push( 'begin_checkout', array( 'value' => (float) WC()->cart->get_total( 'edit' ), 'items' => $this->cart_items() ) );
+		$this->push(
+			'begin_checkout',
+			array(
+				'value' => (float) WC()->cart->get_total( 'edit' ),
+				'items' => $this->cart_items(),
+			)
+		);
 	}
 
 	public function purchase( int $order_id ): void {
@@ -130,7 +151,16 @@ final class FunnelTracker {
 		if ( ! function_exists( 'is_woocommerce' ) ) {
 			return;
 		}
-		wp_enqueue_script( 'harbor-funnel', HARBOR_CORE_URL . 'assets/js/funnel.js', array( 'jquery' ), HARBOR_CORE_VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
+		wp_enqueue_script(
+			'harbor-funnel',
+			HARBOR_CORE_URL . 'assets/js/funnel.js',
+			array( 'jquery' ),
+			HARBOR_CORE_VERSION,
+			array(
+				'in_footer' => true,
+				'strategy'  => 'defer',
+			)
+		);
 		wp_localize_script( 'harbor-funnel', 'HarborFunnel', array( 'currency' => get_woocommerce_currency() ) );
 	}
 }

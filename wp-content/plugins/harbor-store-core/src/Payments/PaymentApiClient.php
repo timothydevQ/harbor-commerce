@@ -48,7 +48,7 @@ final class PaymentApiClient {
 		);
 
 		if ( is_wp_error( $response ) ) {
-			throw new PaymentException( 'Payment provider unreachable: ' . $response->get_error_message(), 'network_error', true );
+			throw new PaymentException( 'Payment provider unreachable: ' . $response->get_error_message(), 'network_error', true ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception messages are not echoed.
 		}
 
 		$code = (int) wp_remote_retrieve_response_code( $response );
@@ -57,11 +57,13 @@ final class PaymentApiClient {
 
 		if ( $code >= 400 ) {
 			$error = $data['error'] ?? array();
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception messages are not echoed.
 			throw new PaymentException(
 				(string) ( $error['message'] ?? 'Payment failed.' ),
 				(string) ( $error['code'] ?? 'http_' . $code ),
 				$code >= 500 || 429 === $code
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		return $data;

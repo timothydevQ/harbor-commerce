@@ -22,12 +22,12 @@ define( 'HARBOR_CORE_URL', plugin_dir_url( __FILE__ ) );
 
 // PSR-4 autoloader for Harbor\StoreCore\* → src/.
 spl_autoload_register(
-	static function ( string $class ): void {
+	static function ( string $class_name ): void {
 		$prefix = 'Harbor\\StoreCore\\';
-		if ( strncmp( $class, $prefix, strlen( $prefix ) ) !== 0 ) {
+		if ( strncmp( $class_name, $prefix, strlen( $prefix ) ) !== 0 ) {
 			return;
 		}
-		$file = HARBOR_CORE_DIR . 'src/' . str_replace( '\\', '/', substr( $class, strlen( $prefix ) ) ) . '.php';
+		$file = HARBOR_CORE_DIR . 'src/' . str_replace( '\\', '/', substr( $class_name, strlen( $prefix ) ) ) . '.php';
 		if ( is_readable( $file ) ) {
 			require $file;
 		}

@@ -12,11 +12,11 @@ resource "cloudflare_zone_settings_override" "site" {
     tls_1_3                  = "on"
     opportunistic_encryption = "on"
 
-    http3        = "on"
-    zero_rtt     = "off" # 0-RTT replays are risky for POST-heavy checkout flows
-    brotli       = "on"
-    early_hints  = "on"
-    rocket_loader = "off" # breaks WooCommerce checkout + payment iframes
+    http3             = "on"
+    zero_rtt          = "off" # 0-RTT replays are risky for POST-heavy checkout flows
+    brotli            = "on"
+    early_hints       = "on"
+    rocket_loader     = "off" # breaks WooCommerce checkout + payment iframes
     email_obfuscation = "on"
     browser_check     = "on"
     security_level    = "medium"

@@ -37,7 +37,15 @@ class Product_Hero extends Widget_Base {
 
 	/** @return array<int,string> */
 	private function product_options(): array {
-		$ids = wc_get_products( array( 'status' => 'publish', 'limit' => 200, 'return' => 'ids', 'orderby' => 'title', 'order' => 'ASC' ) );
+		$ids = wc_get_products(
+			array(
+				'status'  => 'publish',
+				'limit'   => 200,
+				'return'  => 'ids',
+				'orderby' => 'title',
+				'order'   => 'ASC',
+			)
+		);
 		$out = array();
 		foreach ( $ids as $id ) {
 			$out[ $id ] = get_the_title( $id );
@@ -47,35 +55,56 @@ class Product_Hero extends Widget_Base {
 
 	protected function register_controls(): void {
 		$this->start_controls_section( 'content', array( 'label' => __( 'Product', 'harbor-elementor' ) ) );
-		$this->add_control( 'product_id', array(
-			'label'   => __( 'Product', 'harbor-elementor' ),
-			'type'    => Controls_Manager::SELECT2,
-			'options' => $this->product_options(),
-		) );
-		$this->add_control( 'eyebrow', array(
-			'label'   => __( 'Eyebrow', 'harbor-elementor' ),
-			'type'    => Controls_Manager::TEXT,
-			'default' => __( 'New this season', 'harbor-elementor' ),
-		) );
-		$this->add_control( 'headline', array(
-			'label'       => __( 'Headline override', 'harbor-elementor' ),
-			'type'        => Controls_Manager::TEXT,
-			'description' => __( 'Leave empty to use the product name.', 'harbor-elementor' ),
-		) );
-		$this->add_control( 'bullets', array(
-			'label'       => __( 'Key benefits (one per line)', 'harbor-elementor' ),
-			'type'        => Controls_Manager::TEXTAREA,
-			'default'     => "Weatherproof shell\nLifetime warranty\nFits a 16\" laptop",
-		) );
-		$this->add_control( 'image_side', array(
-			'label'   => __( 'Image side', 'harbor-elementor' ),
-			'type'    => Controls_Manager::CHOOSE,
-			'options' => array(
-				'left'  => array( 'title' => __( 'Left', 'harbor-elementor' ), 'icon' => 'eicon-h-align-left' ),
-				'right' => array( 'title' => __( 'Right', 'harbor-elementor' ), 'icon' => 'eicon-h-align-right' ),
-			),
-			'default' => 'right',
-		) );
+		$this->add_control(
+			'product_id',
+			array(
+				'label'   => __( 'Product', 'harbor-elementor' ),
+				'type'    => Controls_Manager::SELECT2,
+				'options' => $this->product_options(),
+			)
+		);
+		$this->add_control(
+			'eyebrow',
+			array(
+				'label'   => __( 'Eyebrow', 'harbor-elementor' ),
+				'type'    => Controls_Manager::TEXT,
+				'default' => __( 'New this season', 'harbor-elementor' ),
+			)
+		);
+		$this->add_control(
+			'headline',
+			array(
+				'label'       => __( 'Headline override', 'harbor-elementor' ),
+				'type'        => Controls_Manager::TEXT,
+				'description' => __( 'Leave empty to use the product name.', 'harbor-elementor' ),
+			)
+		);
+		$this->add_control(
+			'bullets',
+			array(
+				'label'   => __( 'Key benefits (one per line)', 'harbor-elementor' ),
+				'type'    => Controls_Manager::TEXTAREA,
+				'default' => "Weatherproof shell\nLifetime warranty\nFits a 16\" laptop",
+			)
+		);
+		$this->add_control(
+			'image_side',
+			array(
+				'label'   => __( 'Image side', 'harbor-elementor' ),
+				'type'    => Controls_Manager::CHOOSE,
+				'options' => array(
+					'left'  => array(
+						'title' => __( 'Left', 'harbor-elementor' ),
+						'icon'  => 'eicon-h-align-left',
+					),
+					'right' => array(
+						'title' => __( 'Right', 'harbor-elementor' ),
+						'icon'  => 'eicon-h-align-right',
+					),
+				),
+				'default' => 'right',
+			)
+		);
 		$this->end_controls_section();
 	}
 
@@ -92,13 +121,23 @@ class Product_Hero extends Widget_Base {
 		?>
 		<section class="harbor-hero harbor-hero--img-<?php echo esc_attr( $s['image_side'] ); ?>">
 			<div class="harbor-hero__media">
-				<?php echo wp_kses_post( $product->get_image( 'woocommerce_single', array( 'loading' => 'eager', 'fetchpriority' => 'high' ) ) ); ?>
+				<?php
+				echo wp_kses_post(
+					$product->get_image(
+						'woocommerce_single',
+						array(
+							'loading'       => 'eager',
+							'fetchpriority' => 'high',
+						)
+					)
+				);
+				?>
 			</div>
 			<div class="harbor-hero__body">
 				<?php if ( $s['eyebrow'] ) : ?>
 					<p class="harbor-hero__eyebrow"><?php echo esc_html( $s['eyebrow'] ); ?></p>
 				<?php endif; ?>
-				<h2 class="harbor-hero__title"><?php echo esc_html( $s['headline'] ?: $product->get_name() ); ?></h2>
+				<h2 class="harbor-hero__title"><?php echo esc_html( $s['headline'] ? $s['headline'] : $product->get_name() ); ?></h2>
 				<?php if ( $product->get_review_count() ) : ?>
 					<?php echo wc_get_rating_html( $product->get_average_rating(), $product->get_rating_count() ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 				<?php endif; ?>
