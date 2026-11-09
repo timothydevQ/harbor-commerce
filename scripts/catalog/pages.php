@@ -89,7 +89,8 @@ $pages = array(
 	'contact'          => array(
 		'title'   => 'Contact',
 		'content' =>
-			$p( "We are real people and we read every message. Email <a href=\"mailto:{$email}\">{$email}</a> and we will get back to you within one business day." )
+			$p( "We are real people and we read every message. Use the form below or email <a href=\"mailto:{$email}\">{$email}</a>, and we will get back to you within one business day." )
+			. "<!-- wp:shortcode -->\n[harbor_contact_form]\n<!-- /wp:shortcode -->\n\n"
 			. $h2( 'Customer care hours' )
 			. $p( 'Monday to Friday, 9am–5pm ET.' )
 			. $h2( 'Visit the workshop' )

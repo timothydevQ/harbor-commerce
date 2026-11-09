@@ -34,6 +34,7 @@ locals {
     "http.request.uri.query contains \"wc-ajax\"",
     "http.request.uri.query contains \"add-to-cart\"",
     "http.request.uri.query contains \"preview=true\"",
+    "http.request.uri.query contains \"ck=\"", # contact form error page: echoes the visitor's own input
     "http.cookie contains \"wordpress_logged_in_\"",
     "http.cookie contains \"woocommerce_items_in_cart\"",
     "http.cookie contains \"wp_woocommerce_session_\"",
