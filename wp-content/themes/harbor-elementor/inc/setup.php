@@ -93,3 +93,18 @@ add_action(
 		);
 	}
 );
+
+// Theme favicon, unless a Site Icon has been set in the Customizer (WordPress prints that one).
+add_action(
+	'wp_head',
+	static function (): void {
+		if ( has_site_icon() ) {
+			return;
+		}
+		$base = get_stylesheet_directory_uri() . '/assets/icons/';
+		printf( '<link rel="icon" href="%s" type="image/svg+xml">' . "\n", esc_url( $base . 'favicon.svg' ) );
+		printf( '<link rel="icon" href="%s" type="image/png" sizes="32x32">' . "\n", esc_url( $base . 'favicon-32.png' ) );
+		printf( '<link rel="apple-touch-icon" href="%s">' . "\n", esc_url( $base . 'apple-touch-icon.png' ) );
+	},
+	5
+);

@@ -271,6 +271,8 @@ button.harbor-header__icon:hover, button.harbor-header__icon:focus { background:
 .harbor-search__form input[type=search]:focus { border-bottom-color: var(--harbor-accent); box-shadow: none; }
 
 @media (max-width: 1199px) {
+  /* backdrop-filter makes the header the containing block for the fixed drawer, clipping it to 72px. */
+  .harbor-header { backdrop-filter: none; -webkit-backdrop-filter: none; background: #fff; }
   .harbor-header__inner { gap: .5rem; }
   .harbor-header__menu-toggle { display: inline-flex !important; margin-left: -10px; }
   .harbor-logo__text { font-size: 1.25rem; }
@@ -290,7 +292,8 @@ button.harbor-header__icon:hover, button.harbor-header__icon:focus { background:
   .harbor-nav__list { flex-direction: column; gap: 0; padding: .5rem 0; }
   .harbor-nav__list a { padding: 1rem 1.5rem; font-size: 1.05rem; border-bottom: 1px solid var(--harbor-line); border-radius: 0; }
   .harbor-nav__list .current-menu-item > a { box-shadow: inset 3px 0 0 var(--harbor-accent); }
-  .harbor-nav-overlay { position: fixed; inset: 0; z-index: 90; background: rgb(20 25 22 / .45); }
+  /* Below the header (z 50): the drawer lives in the header's stacking context and must sit above this. */
+  .harbor-nav-overlay { position: fixed; inset: 0; z-index: 40; background: rgb(20 25 22 / .45); }
   .harbor-nav-overlay[hidden] { display: none; }
   body.harbor-nav-open { overflow: hidden; }
 }
@@ -679,3 +682,36 @@ input[type=radio], input[type=checkbox] { accent-color: var(--harbor-accent); }
 .harbor-hero__bullets { padding-left: 1.1rem; margin: 0 0 1.25rem; }
 
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+
+/* ---------- Contact form ---------- */
+.harbor-contact { margin: 2rem 0 2.5rem; }
+.harbor-contact__form { display: grid; gap: 1rem; }
+.harbor-field-row { display: grid; gap: 1rem; }
+@media (min-width: 640px) { .harbor-field-row { grid-template-columns: 1fr 1fr; } }
+.harbor-field { margin: 0; display: grid; gap: .35rem; }
+.harbor-field label { font-size: .9rem; font-weight: 500; }
+.harbor-field input, .harbor-field select, .harbor-field textarea { width: 100%; box-sizing: border-box; }
+.harbor-field__optional { color: var(--harbor-muted); font-weight: 400; }
+.harbor-field [aria-invalid=true] { border-color: var(--harbor-sale); }
+.harbor-field__error { margin: 0; color: var(--harbor-sale); font-size: .85rem; }
+.harbor-contact__form .harbor-button { justify-self: start; }
+.harbor-contact__notice { padding: 1rem 1.25rem; border-radius: var(--harbor-radius-lg); margin-bottom: 1.25rem; border-left: 3px solid; }
+.harbor-contact__notice--ok { background: var(--harbor-accent-soft); border-color: var(--harbor-accent); }
+.harbor-contact__notice--error { background: #fbeeea; border-color: var(--harbor-sale); }
+
+/* ---------- Live search suggestions ---------- */
+.harbor-suggest { list-style: none; max-width: 760px; margin: .5rem auto 0; padding: .35rem 0; border: 1px solid var(--harbor-line); border-radius: var(--harbor-radius-lg); background: #fff; box-shadow: var(--harbor-shadow); }
+.harbor-suggest[hidden] { display: none; }
+.harbor-suggest li a { display: flex; align-items: center; gap: .85rem; padding: .5rem .85rem; color: var(--harbor-ink); text-decoration: none; }
+.harbor-suggest [role=option] a:hover, .harbor-suggest [aria-selected=true] a { background: var(--harbor-sand); }
+.harbor-suggest img { width: 48px; height: 48px; object-fit: cover; border-radius: var(--harbor-radius); flex-shrink: 0; }
+.harbor-suggest__text { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }
+.harbor-suggest__name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.harbor-suggest__price { font-size: .9rem; color: var(--harbor-muted); }
+.harbor-suggest__price.is-sale { color: var(--harbor-sale); }
+.harbor-suggest__empty { padding: .65rem .85rem; color: var(--harbor-muted); }
+.harbor-suggest__all { border-top: 1px solid var(--harbor-line); margin-top: .35rem; }
+.harbor-suggest__all a { font-weight: 500; font-size: .9rem; color: var(--harbor-accent); }
+.harbor-search__form.is-loading .harbor-icon { animation: harbor-pulse 1s ease-in-out infinite; }
+@keyframes harbor-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .harbor-search__form.is-loading .harbor-icon { animation: none; } }
