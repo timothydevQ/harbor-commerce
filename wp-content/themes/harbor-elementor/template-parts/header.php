@@ -81,7 +81,7 @@ $harbor_has_woo = class_exists( 'WooCommerce' );
 	<?php if ( $harbor_has_woo ) : ?>
 		<div id="harbor-search" class="harbor-search" hidden data-harbor-search>
 			<div class="harbor-container">
-				<form role="search" method="get" class="harbor-search__form" action="<?php echo esc_url( home_url( '/' ) ); ?>">
+				<form role="search" method="get" class="harbor-search__form" action="<?php echo esc_url( home_url( '/' ) ); ?>" data-endpoint="<?php echo esc_url( rest_url( 'wc/store/v1/products' ) ); ?>">
 					<label class="screen-reader-text" for="harbor-search-field"><?php esc_html_e( 'Search products', 'harbor-elementor' ); ?></label>
 					<?php echo harbor_icon( 'search', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?>
 					<input type="search" id="harbor-search-field" name="s" value="<?php echo esc_attr( get_search_query() ); ?>" placeholder="<?php esc_attr_e( 'Search packs, tents, camp kitchen…', 'harbor-elementor' ); ?>" autocomplete="off">
