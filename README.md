@@ -7,7 +7,7 @@ everything needed to run the shop: a custom WordPress theme, a store plugin with
 logic, a seeded product catalog, a Docker development environment, CI, and infrastructure for hosting on GoDaddy
 behind Cloudflare.
 
-![Harbor & Pine homepage](docs/images/home.jpg)
+![Walkthrough: browsing, live search, adding to cart and checking out with a test card](docs/images/walkthrough.gif)
 
 ## Features
 
