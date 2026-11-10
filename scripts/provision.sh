@@ -46,7 +46,8 @@ wp option update woocommerce_calc_taxes "yes"
 wp option update woocommerce_enable_guest_checkout "yes"            # guest checkout = fewer abandoned carts
 wp option update woocommerce_enable_checkout_login_reminder "yes"
 wp option update woocommerce_enable_signup_and_login_from_checkout "yes"
-wp option update woocommerce_registration_generate_password "yes"
+wp option update woocommerce_registration_generate_password "no"       # customers choose their password (no email round-trip)
+wp option update woocommerce_enable_myaccount_registration "yes"     # "Create account" on My Account
 wp option update woocommerce_enable_ajax_add_to_cart "yes"
 wp option update woocommerce_cart_redirect_after_add "no"
 wp option update woocommerce_coming_soon "no" 2>/dev/null || true
@@ -67,9 +68,9 @@ wp post update "$CHECKOUT_ID" --post_content='<!-- wp:shortcode -->[woocommerce_
 echo "==> Shipping zones"
 bash /scripts/setup-shipping.sh
 
-echo "==> Payment gateways (sandbox)"
+echo "==> Payment gateways (sandbox: empty api_base = built-in test processor, no real charges)"
 wp option update woocommerce_harbor_pay_settings --format=json \
-  '{"enabled":"yes","title":"Card (Harbor Pay)","description":"Pay securely by card.","testmode":"yes","api_base":"https://sandbox.harborpay.example/v1"}'
+  '{"enabled":"yes","title":"Card (Harbor Pay)","description":"Pay securely by card.","testmode":"yes","api_base":""}'
 wp option update woocommerce_cod_settings --format=json '{"enabled":"no"}'
 if [[ -n "${STRIPE_TEST_SECRET_KEY:-}" ]]; then
   # Build JSON with PHP so keys are escaped correctly.

@@ -5,7 +5,7 @@ A WooCommerce + Elementor store for **Harbor & Pine**, a fictional outdoor-gear 
 | Skill area | Where it lives |
 |---|---|
 | **Front-end development** | Child theme with design tokens, esbuild pipeline, content-hashed assets, sticky add-to-cart, quantity steppers, accessible checkout JS ([`wp-content/themes/harbor-elementor`](wp-content/themes/harbor-elementor)) |
-| **Back-end development** | `harbor-store-core` plugin: PSR-4, typed PHP 8.1, HPOS-compatible, WP-CLI commands, Site Health checks, settings screen, 44 unit tests ([`wp-content/plugins/harbor-store-core`](wp-content/plugins/harbor-store-core)) |
+| **Back-end development** | `harbor-store-core` plugin: PSR-4, typed PHP 8.1, HPOS-compatible, WP-CLI commands, Site Health checks, settings screen, 55 unit tests ([`wp-content/plugins/harbor-store-core`](wp-content/plugins/harbor-store-core)) |
 | **WordPress / WooCommerce / Elementor** | Hook-based Woo customisation (no fragile template overrides), 3 custom Elementor widgets, Elementor performance defaults, provisioning via WP-CLI |
 | **GoDaddy, Cloudflare, hosting** | Terraform for DNS/TLS/cache/WAF ([`infra/cloudflare`](infra/cloudflare)), SSH deploy with backup and rollback, `.htaccess` and `wp-config` for GoDaddy cPanel ([`infra/godaddy`](infra/godaddy)) |
 | **Security** | Headers + CSP, login throttling, user-enumeration blocking, signed webhooks, WAF rules, card-testing rate limits, origin lockdown |
@@ -25,6 +25,19 @@ open http://localhost:8080    # store  ·  /wp-admin  ·  Mailpit at :8025
 ```
 
 Requirements: Docker, PHP 8.1+, Composer 2, and Node 20+.
+
+### Trying the store locally
+
+- **Search:** the header search suggests products as you type; Enter opens the full results page.
+- **Checkout:** Harbor Pay runs against a built-in sandbox in test mode (no keys, no network, no real charges).
+  Card `4242 4242 4242 4242` pays; `4000 0000 0000 0002` is declined (also `…9995` insufficient funds,
+  `…0069` expired, `…0127` wrong CVC).
+- **Accounts:** register from *My Account* (customers choose their own password), or tick "Create an account" at checkout.
+- **Email:** order confirmations, password resets, contact-form messages and newsletter notifications all land
+  in Mailpit at http://localhost:8025.
+- **Speed on Windows/macOS:** uncached pages take a few seconds locally because Docker reads WordPress's plugin files
+  through a slow host file share. Repeat views by logged-out visitors come from the nginx page cache; production on
+  Linux has no such overhead.
 
 ```bash
 make test          # PHPUnit unit tests
