@@ -42,10 +42,10 @@ final class SecurityHeaders {
 	 */
 	public function headers( bool $is_https, bool $is_admin, bool $is_sensitive_page ): array {
 		$headers = array(
-			'X-Content-Type-Options' => 'nosniff',
-			'X-Frame-Options'        => 'SAMEORIGIN',
-			'Referrer-Policy'        => 'strict-origin-when-cross-origin',
-			'Permissions-Policy'     => 'camera=(), microphone=(), geolocation=(), payment=(self "https://js.stripe.com")',
+			'X-Content-Type-Options'     => 'nosniff',
+			'X-Frame-Options'            => 'SAMEORIGIN',
+			'Referrer-Policy'            => 'strict-origin-when-cross-origin',
+			'Permissions-Policy'         => 'camera=(), microphone=(), geolocation=(), payment=(self "https://js.stripe.com")',
 			'Cross-Origin-Opener-Policy' => 'same-origin-allow-popups', // PayPal/Stripe popups need this, not same-origin.
 		);
 

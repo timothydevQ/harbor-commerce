@@ -61,7 +61,10 @@ final class CarrierClient {
 						),
 						'destination' => $destination,
 						'parcels'     => $items,
-						'units'       => array( 'weight' => 'lb', 'dimension' => 'in' ),
+						'units'       => array(
+							'weight'    => 'lb',
+							'dimension' => 'in',
+						),
 					)
 				),
 			)
@@ -94,6 +97,6 @@ final class CarrierClient {
 		if ( $rates ) {
 			set_transient( $cache_key, $rates, $this->cache_ttl );
 		}
-		return $rates ?: null;
+		return $rates ? $rates : null;
 	}
 }

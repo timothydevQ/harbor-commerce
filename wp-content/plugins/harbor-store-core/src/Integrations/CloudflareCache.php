@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
 
 final class CloudflareCache {
 
-	public const HOOK  = 'harbor_cf_purge';
+	public const HOOK          = 'harbor_cf_purge';
 	private const MAX_PER_CALL = 30; // Cloudflare's limit for purge-by-URL on most plans.
 
 	/** @var array<string,true> */
@@ -38,7 +38,7 @@ final class CloudflareCache {
 	}
 
 	public function queue_product_object( \WC_Product $product ): void {
-		$this->queue_product( $product->get_parent_id() ?: $product->get_id() );
+		$this->queue_product( ( $product->get_parent_id() ? $product->get_parent_id() : $product->get_id() ) );
 	}
 
 	public function queue_product( int $product_id ): void {
@@ -91,7 +91,7 @@ final class CloudflareCache {
 				'body'    => wp_json_encode( array( 'files' => array_values( $urls ) ) ),
 			)
 		);
-		$ok = ! is_wp_error( $response ) && 200 === (int) wp_remote_retrieve_response_code( $response );
+		$ok       = ! is_wp_error( $response ) && 200 === (int) wp_remote_retrieve_response_code( $response );
 		if ( ! $ok ) {
 			wc_get_logger()->error( 'Cloudflare purge failed: ' . ( is_wp_error( $response ) ? $response->get_error_message() : wp_remote_retrieve_body( $response ) ), array( 'source' => 'harbor-cloudflare' ) );
 			// Throwing makes Action Scheduler mark the job failed so it's visible in Tools → Scheduled Actions.
@@ -109,7 +109,10 @@ final class CloudflareCache {
 			sprintf( 'https://api.cloudflare.com/client/v4/zones/%s/purge_cache', rawurlencode( HARBOR_CF_ZONE_ID ) ),
 			array(
 				'timeout' => 15,
-				'headers' => array( 'Authorization' => 'Bearer ' . HARBOR_CF_API_TOKEN, 'Content-Type' => 'application/json' ),
+				'headers' => array(
+					'Authorization' => 'Bearer ' . HARBOR_CF_API_TOKEN,
+					'Content-Type'  => 'application/json',
+				),
 				'body'    => wp_json_encode( array( 'purge_everything' => true ) ),
 			)
 		);

@@ -124,8 +124,14 @@ final class Optimizer {
 	 */
 	public function resource_hints( array $urls, string $relation ): array {
 		if ( 'preconnect' === $relation && function_exists( 'is_checkout' ) && is_checkout() ) {
-			$urls[] = array( 'href' => 'https://js.stripe.com', 'crossorigin' => 'anonymous' );
-			$urls[] = array( 'href' => 'https://api.stripe.com', 'crossorigin' => 'anonymous' );
+			$urls[] = array(
+				'href'        => 'https://js.stripe.com',
+				'crossorigin' => 'anonymous',
+			);
+			$urls[] = array(
+				'href'        => 'https://api.stripe.com',
+				'crossorigin' => 'anonymous',
+			);
 		}
 		return $urls;
 	}

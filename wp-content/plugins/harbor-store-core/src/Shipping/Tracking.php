@@ -16,17 +16,17 @@ final class Tracking {
 
 	/** @var array<string,string> carrier => URL template */
 	public const CARRIERS = array(
-		'usps'  => 'https://tools.usps.com/go/TrackConfirmAction?tLabels=%s',
-		'ups'   => 'https://www.ups.com/track?tracknum=%s',
-		'fedex' => 'https://www.fedex.com/fedextrack/?trknbr=%s',
-		'dhl'   => 'https://www.dhl.com/us-en/home/tracking.html?tracking-id=%s',
+		'usps'       => 'https://tools.usps.com/go/TrackConfirmAction?tLabels=%s',
+		'ups'        => 'https://www.ups.com/track?tracknum=%s',
+		'fedex'      => 'https://www.fedex.com/fedextrack/?trknbr=%s',
+		'dhl'        => 'https://www.dhl.com/us-en/home/tracking.html?tracking-id=%s',
 		'canadapost' => 'https://www.canadapost-postescanada.ca/track-reperage/en#/details/%s',
 	);
 
 	public function register(): void {
 		add_action( 'add_meta_boxes', array( $this, 'add_meta_box' ) );
 		add_action( 'woocommerce_process_shop_order_meta', array( $this, 'save' ) );
-		add_action( 'woocommerce_email_before_order_table', array( $this, 'email_block' ), 10, 4 );
+		add_action( 'woocommerce_email_before_order_table', array( $this, 'email_block' ), 10, 3 );
 		add_action( 'woocommerce_order_details_before_order_table', array( $this, 'account_block' ) );
 	}
 
@@ -65,13 +65,19 @@ final class Tracking {
 			return;
 		}
 		$carrier = sanitize_key( wp_unslash( $_POST['harbor_carrier'] ?? '' ) );
-		$number  = preg_replace( '/[^A-Za-z0-9]/', '', (string) wp_unslash( $_POST['harbor_tracking_number'] ?? '' ) );
+		$number  = preg_replace( '/[^A-Za-z0-9]/', '', sanitize_text_field( wp_unslash( $_POST['harbor_tracking_number'] ?? '' ) ) );
 		if ( ! isset( self::CARRIERS[ $carrier ] ) ) {
 			return;
 		}
 		$order = wc_get_order( $order_id );
 		$prev  = (array) $order->get_meta( self::META );
-		$order->update_meta_data( self::META, array( 'carrier' => $carrier, 'number' => $number ) );
+		$order->update_meta_data(
+			self::META,
+			array(
+				'carrier' => $carrier,
+				'number'  => $number,
+			)
+		);
 		if ( $number && ( $prev['number'] ?? '' ) !== $number ) {
 			$order->add_order_note( sprintf( 'Tracking added: %s %s', strtoupper( $carrier ), $number ), true );
 		}
@@ -87,7 +93,7 @@ final class Tracking {
 	}
 
 	/** @param \WC_Order $order */
-	public function email_block( $order, bool $sent_to_admin, bool $plain_text, $email = null ): void {
+	public function email_block( $order, bool $sent_to_admin, bool $plain_text ): void {
 		$url = $order instanceof \WC_Order ? self::url( $order ) : null;
 		if ( ! $url || $sent_to_admin ) {
 			return;

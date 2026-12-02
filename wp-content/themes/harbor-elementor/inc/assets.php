@@ -17,18 +17,24 @@ function harbor_asset( string $entry ): ?array {
 	static $manifest = null;
 	if ( null === $manifest ) {
 		$file     = HARBOR_THEME_DIR . '/dist/manifest.json';
-		$manifest = is_readable( $file ) ? (array) json_decode( (string) file_get_contents( $file ), true ) : array();
+		$manifest = is_readable( $file ) ? (array) json_decode( (string) file_get_contents( $file ), true ) : array(); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file.
 	}
 	if ( isset( $manifest[ $entry ] ) ) {
 		// Filename is content-hashed, so the version query string is unnecessary.
-		return array( 'url' => HARBOR_THEME_URI . '/dist/' . $manifest[ $entry ], 'version' => null );
+		return array(
+			'url'     => HARBOR_THEME_URI . '/dist/' . $manifest[ $entry ],
+			'version' => null,
+		);
 	}
 	// JS uses ES module imports and must be bundled first (`npm run build`); CSS can load unbuilt.
 	if ( str_ends_with( $entry, '.js' ) ) {
 		return null;
 	}
 	$src = HARBOR_THEME_DIR . '/src/' . $entry;
-	return is_readable( $src ) ? array( 'url' => HARBOR_THEME_URI . '/src/' . $entry, 'version' => (string) filemtime( $src ) ) : null;
+	return is_readable( $src ) ? array(
+		'url'     => HARBOR_THEME_URI . '/src/' . $entry,
+		'version' => (string) filemtime( $src ),
+	) : null;
 }
 
 add_action(
@@ -44,10 +50,23 @@ add_action(
 
 		$js = harbor_asset( 'js/main.js' );
 		if ( $js ) {
-			wp_enqueue_script( 'harbor-theme', $js['url'], array(), $js['version'], array( 'in_footer' => true, 'strategy' => 'defer' ) );
-			wp_localize_script( 'harbor-theme', 'HarborTheme', array(
-				'isProduct' => function_exists( 'is_product' ) && is_product(),
-			) );
+			wp_enqueue_script(
+				'harbor-theme',
+				$js['url'],
+				array(),
+				$js['version'],
+				array(
+					'in_footer' => true,
+					'strategy'  => 'defer',
+				)
+			);
+			wp_localize_script(
+				'harbor-theme',
+				'HarborTheme',
+				array(
+					'isProduct' => function_exists( 'is_product' ) && is_product(),
+				)
+			);
 		}
 	},
 	20
@@ -67,8 +86,12 @@ add_action(
 
 // Elementor: stop loading Google Fonts and Font Awesome globally — use self-hosted fonts and inline SVG icons.
 add_filter( 'elementor/frontend/print_google_fonts', '__return_false' );
-add_action( 'elementor/frontend/after_register_styles', static function (): void {
-	foreach ( array( 'font-awesome', 'elementor-icons-fa-solid', 'elementor-icons-fa-regular', 'elementor-icons-fa-brands' ) as $handle ) {
-		wp_deregister_style( $handle );
-	}
-}, 20 );
+add_action(
+	'elementor/frontend/after_register_styles',
+	static function (): void {
+		foreach ( array( 'font-awesome', 'elementor-icons-fa-solid', 'elementor-icons-fa-regular', 'elementor-icons-fa-brands' ) as $handle ) {
+			wp_deregister_style( $handle );
+		}
+	},
+	20
+);
