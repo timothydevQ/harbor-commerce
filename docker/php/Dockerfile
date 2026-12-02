@@ -1,4 +1,4 @@
-FROM wordpress:6-php8.3-fpm
+FROM wordpress:7-php8.3-fpm
 
 # Redis extension for the object cache + msmtp so WooCommerce emails land in Mailpit.
 RUN pecl install redis \
