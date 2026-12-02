@@ -67,7 +67,7 @@ Backups: `./infra/godaddy/backup.sh production` (DB + uploads, dump verified). R
 | CLS | < 0.1 | Fixed aspect-ratio product images, `font-display: swap` with a preloaded font |
 | TTFB (cached) | < 200 ms | Cloudflare edge; nginx FastCGI cache locally |
 | TTFB (uncached checkout) | < 800 ms | Redis, OPcache, HPOS, lean autoloaded options |
-| Theme JS / CSS | ≤ 15 KB / ≤ 30 KB | CI bundle budget |
+| Theme JS / CSS | ≤ 15 KB / ≤ 40 KB (minified) | CI bundle budget |
 
 Quick wins already applied: no cart-fragments AJAX on non-shop pages, no WooCommerce CSS/JS on non-shop pages, no emoji script, a 60 s heartbeat, Action Scheduler retention cut to 7 days, Elementor external CSS with optimized markup and SVG icons, and no Google Fonts.
 
